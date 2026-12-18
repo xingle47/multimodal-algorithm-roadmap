@@ -29,6 +29,7 @@ outputs/
 courses/*/code/
 courses/*/weights/
 courses/*/paper/*.pdf
+courses/*/paper/*.download
 
 # IDE / OS
 .idea/
