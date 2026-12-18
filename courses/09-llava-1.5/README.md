@@ -2,6 +2,14 @@
 
 > P1 · VLM 入门　｜　原始论文：**Improved Baselines with Visual Instruction Tuning**
 
+## 学习入口
+
+- [原理与数据流（先读）](impl/README.md)
+- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
+- [可复跑实验](impl/run.py)
+- [真实运行结果](impl/results.md)
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 LLaVA-1.5 用少量工程改动把简单基线做得很强：MLP projector、学术 VQA 数据、正确的 prompt 格式、更高分辨率。它是做实验时最实用的对照基线。

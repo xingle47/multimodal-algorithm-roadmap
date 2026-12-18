@@ -2,6 +2,14 @@
 
 > P1 · VLM 入门　｜　原始论文：**Visual Instruction Tuning**
 
+## 学习入口
+
+- [原理与数据流（先读）](impl/README.md)
+- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
+- [可复跑实验](impl/run.py)
+- [真实运行结果](impl/results.md)
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 LLaVA 用 GPT-4 生成多模态指令数据，并用简单的线性投影把视觉编码器接到 LLM。它是理解开源 VLM 训练范式的起点。

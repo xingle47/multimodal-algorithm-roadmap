@@ -2,6 +2,10 @@
 
 > P1 · VLM 家族（扩展阅读）　｜　原始论文：**Qwen-VL: A Versatile Vision-Language Model for Understanding, Localization, Text Reading, and Beyond**
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 Qwen 系列 VLM 的起点。重点看它如何处理高分辨率、视觉定位、OCR 和中文场景。
