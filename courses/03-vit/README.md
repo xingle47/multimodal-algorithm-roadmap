@@ -2,6 +2,13 @@
 
 > P1 · 基础　｜　原始论文：**An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale**
 
+## 学习入口
+
+- [原理与数据流（先读）](impl/README.md)
+- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
+- [可复跑实验](impl/run.py)
+- [真实运行结果](impl/results.md)
+
 ## 为什么读它
 
 ViT 把图像切成 patch 当作 token，是几乎所有 VLM 视觉编码器的共同起点。

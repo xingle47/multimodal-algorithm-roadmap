@@ -165,7 +165,7 @@ loss                      标量
 
 ## 7. 实验：在真实文本上验证
 
-- 数据：Tiny Shakespeare（char-rnn 仓库中的公开文本），本地 [data/tinyshakespeare.txt](../../../data/tinyshakespeare.txt)；取前 80,000 字符。
+- 数据：Tiny Shakespeare（char-rnn 仓库中的公开文本），本地 `data/tinyshakespeare.txt`，由 [prepare_datasets.py](../../../scripts/prepare_datasets.py) 准备；取前 80,000 字符。
 - 任务：字符级 next-token prediction。
 - 配置：`B=32, T=64, C=128, H=4, layers=2, dropout=0, steps=500, AdamW, lr=3e-3`。
 - 设备：RTX 5090，项目 `.venv`。
