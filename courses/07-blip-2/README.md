@@ -2,6 +2,14 @@
 
 > P1 · 跨模态基础　｜　原始论文：**BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models**
 
+## 学习入口
+
+- [原理与数据流（先读）](impl/README.md)
+- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
+- [可复跑实验](impl/run.py)
+- [真实运行结果](impl/results.md)
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 BLIP-2 用 Q-Former 把冻结的视觉编码器接到冻结的 LLM，是理解“视觉 token 如何进入语言模型”的关键过渡。
