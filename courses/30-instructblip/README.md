@@ -4,6 +4,10 @@
 
 > **提示**：InstructBLIP 的完整权重较大；4090/5090 单卡上务必用 QLoRA/量化推理，本课首先跑通结构和单 batch 前向。
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 InstructBLIP 把 BLIP-2 的 Q-Former 改成 instruction-aware：文本指令不仅进入 LLM，也参与 Q-Former 的 query 生成，是视觉指令微调从“能对话”走向“能遵循任务”的关键一步。

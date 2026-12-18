@@ -4,6 +4,10 @@
 
 > **提示**：论文官方实现位于 JAX/Flax 的 big_vision；本课程本地代码使用高 star 的 PyTorch OpenCLIP 实现，便于和前面的 CLIP 直接对比。
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 SigLIP 把 CLIP 的 softmax/InfoNCE 换成逐对 sigmoid loss，避免全局归一化，使小 batch 训练和更稳定的图像-文本预训练成为可能。
