@@ -8,6 +8,7 @@
 - [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
 - [可复跑实验](impl/run.py)
 - [真实运行结果](impl/results.md)
+- [论文原文与阅读提示](paper/README.md)
 
 ## 为什么读它
 
