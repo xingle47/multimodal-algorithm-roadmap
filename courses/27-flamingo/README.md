@@ -4,6 +4,13 @@
 
 > **提示**：Google DeepMind 没有公开 Flamingo 官方权重和训练代码；本课程以 OpenFlamingo 这一 PyTorch 复刻为主，并保留 lucidrains 的轻量教学实现。
 
+## 学习入口
+
+- [原理与数据流（先读）](impl/README.md)
+- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
+- [可复跑实验](impl/run.py)
+- [真实运行结果](impl/results.md)
+
 ## 为什么读它
 
 Flamingo 是 few-shot VLM 的里程碑：视觉编码器 + Perceiver Resampler + 门控交叉注意力 + 冻结 LLM，用交错图文序列处理多图/视频。
