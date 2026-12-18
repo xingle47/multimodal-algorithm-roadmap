@@ -2,6 +2,13 @@
 
 > P1 · 基础　｜　原始论文：**Attention Is All You Need**
 
+## 学习入口
+
+- [原理与数据流（先读）](impl/README.md)
+- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
+- [可复跑实验](impl/run.py)
+- [真实运行结果](impl/results.md)
+
 ## 为什么读它
 
 VLM 的语言侧几乎都是 Transformer。不掌握 attention、mask 和位置编码，后面的 VLM 只能停留在调包。

@@ -1,0 +1,48 @@
+# 40 · ColPali
+
+> P2 · 检索与视频　｜　原始论文：**ColPali: Efficient Document Retrieval with Vision Language Models**
+
+## 为什么读它
+
+ColPali 不做 OCR、也不做文本解析，直接把文档页图像编码成多向量表示，用 late interaction 做检索；非常贴合后端/检索工程背景。
+
+## 原始论文
+
+- **标题**：ColPali: Efficient Document Retrieval with Vision Language Models
+- **作者**：Manuel Faysse, Hugues Sibille, Tony Wu, Bilel Omrani, Gautier Viaud, Céline Hudelot, Pierre Colombo
+- **发表**：ICLR 2025（2024）
+- **arXiv**：[abs/2407.01449](https://arxiv.org/abs/2407.01449)
+- **PDF**：[arxiv.org/pdf/2407.01449](https://arxiv.org/pdf/2407.01449)
+
+## 官方资源
+
+- [官方代码（illuin-tech/colpali）](https://github.com/illuin-tech/colpali)
+- [官方权重（ColPali v1.3）](https://huggingface.co/vidore/colpali-v1.3)
+
+## 学习仓库与补充资料
+
+- [ColPali 官方仓库](https://github.com/illuin-tech/colpali)
+- [ColPali v1.3 模型卡](https://huggingface.co/vidore/colpali-v1.3)
+
+## 读完要能回答
+
+1. ColPali 为什么把文档页当图像而不是先 OCR 成文本？
+2. late interaction（MaxSim）如何计算 query token 与文档 patch 的相似度？
+3. 多向量检索比单向量检索多付出什么存储/计算成本？
+4. 如何训练 ColPali 的检索目标？
+5. 在 RAG 系统里，ColPali 适合放在哪一段？
+
+## RTX 5090 实践任务
+
+实现 MaxSim late interaction loss：query 的每个 token 取与文档 patch 的最大相似度再求和，在小规模合成/开源文档页上验证检索排序。
+
+## 完成标准
+
+- [ ] 能合上论文讲清：问题、核心方法、关键实验、局限性
+- [ ] 至少跑通一个官方/学习仓库示例，保存环境、命令和日志
+- [ ] 完成上面的 5090 实践任务，记录质量、显存、延迟（如适用）
+- [ ] 在 [notes.md](notes.md) 写下结论和 1 个仍未解决的问题
+
+## 导航
+
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：Qwen2.5-Omni](../39-qwen2.5-omni/README.md) · [下一站：Video-LLaVA →](../41-video-llava/README.md)

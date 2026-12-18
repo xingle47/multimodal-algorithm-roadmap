@@ -1,0 +1,51 @@
+# 32 · What Matters When Building VLMs
+
+> P2 · 设计与训练配方　｜　原始论文：**What matters when building vision-language models?**
+
+> **提示**：这篇论文没有独立 GitHub 仓库，官方实现和权重通过 Hugging Face Transformers / Idefics2 发布。
+
+## 为什么读它
+
+这是 Idefics2 的“配方论文”：系统讨论冻结/解冻、视觉-语言融合方式、分辨率、数据配比和训练策略，答案对工程决策非常实用。
+
+## 原始论文
+
+- **标题**：What matters when building vision-language models?
+- **作者**：Hugo Laurençon, Léo Tronchon, Matthieu Cord, Victor Sanh
+- **发表**：NeurIPS 2024（2024）
+- **arXiv**：[abs/2405.02246](https://arxiv.org/abs/2405.02246)
+- **PDF**：[arxiv.org/pdf/2405.02246](https://arxiv.org/pdf/2405.02246)
+
+## 官方资源
+
+- [官方技术文档（Hugging Face Idefics2）](https://huggingface.co/docs/transformers/en/model_doc/idefics2)
+- [官方权重（Idefics2-8B）](https://huggingface.co/HuggingFaceM4/idefics2-8b)
+- [官方代码路径（Transformers Idefics2）](https://github.com/huggingface/transformers/tree/main/src/transformers/models/idefics2)
+
+## 学习仓库与补充资料
+
+- [Hugging Face Idefics2 文档](https://huggingface.co/docs/transformers/en/model_doc/idefics2)
+- [Idefics2 模型卡](https://huggingface.co/HuggingFaceM4/idefics2-8b)
+
+## 读完要能回答
+
+1. Idefics2 在视觉编码器、连接器和语言模型上做了哪些选择？
+2. 为什么“全自回归 + LoRA”可能优于复杂的交叉注意力结构？
+3. 视觉 token 数量与 OCR/文档能力是什么关系？
+4. 训练数据质量和数据配比比单纯扩大模型更重要的依据是什么？
+5. 论文里的哪些结论迁移到自己的项目时要重新验证？
+
+## RTX 5090 实践任务
+
+实现两种最小的视觉-语言融合方式：cross-attention 和 token-concatenation；在同一组 CIFAR-10 图像/文本上对比参数量、token 数、loss 与冻结/解冻策略。
+
+## 完成标准
+
+- [ ] 能合上论文讲清：问题、核心方法、关键实验、局限性
+- [ ] 至少跑通一个官方/学习仓库示例，保存环境、命令和日志
+- [ ] 完成上面的 5090 实践任务，记录质量、显存、延迟（如适用）
+- [ ] 在 [notes.md](notes.md) 写下结论和 1 个仍未解决的问题
+
+## 导航
+
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：Prismatic VLMs](../31-prismatic-vlms/README.md) · [下一站：Cambrian-1 →](../33-cambrian-1/README.md)

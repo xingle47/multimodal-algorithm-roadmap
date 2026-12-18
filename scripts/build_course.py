@@ -41,6 +41,25 @@ def render_course(index: int, course: dict) -> str:
     if course.get("note"):
         lines.append(f"> **提示**：{course['note']}")
         lines.append("")
+
+    materials: list[tuple[str, str]] = []
+    for relative, label in (
+        ("impl/README.md", "原理与数据流（先读）"),
+        ("impl/core.py", "最小 PyTorch 核心实现（逐行注释）"),
+        ("impl/run.py", "可复跑实验"),
+        ("impl/results.md", "真实运行结果"),
+        ("paper/bilingual.md", "论文中英双语精读"),
+        ("paper/README.md", "论文原文与阅读提示"),
+    ):
+        if (COURSE_DIR / slug / relative).exists():
+            materials.append((relative, label))
+    if materials:
+        lines.append("## 学习入口")
+        lines.append("")
+        for relative, label in materials:
+            lines.append(f"- [{label}]({relative})")
+        lines.append("")
+
     lines.append("## 为什么读它")
     lines.append("")
     lines.append(course["why"])
@@ -141,6 +160,8 @@ def render_courses_index() -> str:
         "1. **主线**：`01 Transformer → 02 ResNet → 03 ViT → 05 CLIP → 08 LLaVA → 09 LLaVA-1.5 → 10 VLM 综述`。",
         "2. **交叉补充**：`04 Swin`、`06 BLIP`、`07 BLIP-2`，按需要插在主线的相应位置。",
         "3. **模型家族**：`11-26` 是扩展阅读。每个家族先读 2-3 篇，其余泛读摘要、架构图和实验表，不要线性逐篇精读。",
+        "4. **P2 进阶**：`27-41` 是顶会/预印本进阶论文。先读设计空间与训练配方（Prismatic、What matters、Cambrian-1），再读统一/全模态（Show-o、Janus、Qwen2.5-Omni）、检索（ColPali）和视频（Video-LLaVA）。",
+        "5. **评测基准**：MMMU、MathVista、HallusionBench、MMBench、POPE 不单独建模型目录，统一见 `docs/benchmarks.md`。",
         "",
         "每篇读完都要回答 README 里的问题，并完成 5090 任务。不要只做“读过”的标记。",
         "",
@@ -237,12 +258,16 @@ def render_root() -> str:
             "",
             "**扩展**：Qwen、InternVL、GLM、MiniCPM、DeepSeek、PaliGemma、Seed、Kimi。先挑 2-3 个家族精读，其他泛读。",
             "",
+            "**进阶**：P2 的 15 篇按“设计空间 → 架构 → 统一/全模态 → 检索/视频”阅读。建议先读 Prismatic、What matters、Cambrian-1 建立设计判断，再读 Flamingo、Show-o、Janus、ColPali。",
+            "",
+            "**评测基准**：MMMU、MathVista、HallusionBench、MMBench、POPE 的用途和官方仓库见 [`docs/benchmarks.md`](docs/benchmarks.md)。",
+            "",
             "## 每课的固定流程",
             "",
-            "1. 先通读论文摘要、图、实验表和结论，写 5 行摘要。",
-            "2. 对照本课的问题清单精读方法部分，画出数据流/模型结构。",
-            "3. 跑官方或学习仓库示例；记录环境、命令、显存、延迟。",
-            "4. 完成 5090 任务，写下失败案例和仍未解决的问题。",
+            "1. 先看本课 `impl/README.md` 和 `impl/core.py`：理解最小 PyTorch 核心模块、张量形状和数据流。",
+            "2. 运行 `impl/run.py`，对照 `impl/results.md` 看实际输出、loss/指标和可复现命令。",
+            "3. 看 `paper/bilingual.md` 和论文 PDF：把实现映射回论文方法、实验和局限。",
+            "4. 再读官方 PyTorch 源码，在 `notes.md` 写下实现差异和可迁移点。",
             "",
             "## 目录结构",
             "",
@@ -250,12 +275,22 @@ def render_root() -> str:
             ".",
             "├── README.md                  # 总览",
             "├── PROGRESS.md                # 学习进度",
-            "├── courses/                   # 每课一个目录：README.md + notes.md",
+            "├── requirements.txt           # 实验依赖清单（venv 复用系统 CUDA PyTorch）",
+            "├── courses/",
+            "│   └── <topic>/",
+            "│       ├── README.md",
+            "│       ├── notes.md",
+            "│       ├── impl/              # 手写简易 PyTorch 实现、原理、实验与结果",
+            "│       ├── paper/             # 论文 PDF（本地）与中英双语精读",
+            "│       ├── code/              # 官方 PyTorch 源码（本地，gitignore）",
+            "│       └── weights/           # 可用权重（本地，gitignore）",
             "├── docs/",
             "│   ├── rtx5090-setup.md       # 本地环境与显存规划",
             "│   ├── paper-reading.md       # 论文阅读方法",
             "│   ├── projects.md            # 用于求职的两个项目模板",
             "│   ├── github-setup.md        # 本地仓库推送到 GitHub",
+            "│   ├── benchmarks.md          # MMMU/MathVista/HallusionBench 等评测基准",
+            "│   ├── paper-bilingual-policy.md # 论文原文与中英对照策略",
             "│   └── sources.md             # 选题来源与版权说明",
             "└── scripts/",
             "    ├── course_catalog.py      # 课程元数据（改这里）",
@@ -269,6 +304,8 @@ def render_root() -> str:
             "- [论文阅读方法](docs/paper-reading.md)",
             "- [两个求职项目模板](docs/projects.md)",
             "- [GitHub 建库与推送](docs/github-setup.md)",
+            "- [多模态评测基准](docs/benchmarks.md)",
+            "- [论文原文与中英对照策略](docs/paper-bilingual-policy.md)",
             "- [选题来源与版权说明](docs/sources.md)",
             "",
             "## 维护",

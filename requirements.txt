@@ -1,0 +1,17 @@
+# 核心实验使用的依赖。
+# 说明：当前 .venv 使用 --system-site-packages 复用已经验证过的 CUDA PyTorch，
+# 所以 torch/torchvision 不需要在项目 venv 里重复下载；如果需要完全隔离环境，
+# 请先按 PyTorch 官方安装页选择支持 RTX 5090/Blackwell 的 CUDA wheel。
+torch>=2.10
+torchvision>=0.24
+numpy>=2.0
+Pillow>=11
+matplotlib>=3.9
+tqdm>=4.67
+einops>=0.8
+pytest>=8
+# 后续源码/权重工具与本仓库的模型实现会用到
+datasets>=4.0
+huggingface_hub>=1.0
+transformers>=5.0
+safetensors>=0.5

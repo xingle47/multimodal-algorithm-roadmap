@@ -47,4 +47,4 @@ Kimi-VL 以 MoE、长上下文和 Agent 能力为特色，展示了高效激活�
 
 ## 导航
 
-[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：Seed1.5-VL](../25-seed1.5-vl/README.md)
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：Seed1.5-VL](../25-seed1.5-vl/README.md) · [下一站：Flamingo →](../27-flamingo/README.md)

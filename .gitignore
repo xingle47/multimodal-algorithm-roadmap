@@ -25,6 +25,11 @@ outputs/
 *.onnx
 *.log
 
+# Local course assets (third-party code, weights, paper PDFs)
+courses/*/code/
+courses/*/weights/
+courses/*/paper/*.pdf
+
 # IDE / OS
 .idea/
 .vscode/

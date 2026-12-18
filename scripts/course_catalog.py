@@ -745,3 +745,8 @@ COURSES = [
         "note": "Kimi-VL-A3B 总参数量约 16B、激活约 2.8B；在 32GB 5090 上建议量化推理，不要直接跑 BF16 全量版本。",
     },
 ]
+
+# P2 进阶课程单独维护在 course_catalog_p2.py，避免主清单过长。
+from course_catalog_p2 import P2_COURSES  # noqa: E402
+
+COURSES.extend(P2_COURSES)

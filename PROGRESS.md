@@ -30,3 +30,18 @@
 | 24 | [PaliGemma](courses/24-paligemma/README.md) | [ ] | [ ] | [ ] | [ ] |
 | 25 | [Seed1.5-VL](courses/25-seed1.5-vl/README.md) | [ ] | [ ] | [ ] | [ ] |
 | 26 | [Kimi-VL](courses/26-kimi-vl/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 27 | [Flamingo](courses/27-flamingo/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 28 | [SigLIP](courses/28-siglip/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 29 | [ImageBind](courses/29-imagebind/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 30 | [InstructBLIP](courses/30-instructblip/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 31 | [Prismatic VLMs](courses/31-prismatic-vlms/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 32 | [What Matters When Building VLMs](courses/32-what-matters-vlm/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 33 | [Cambrian-1](courses/33-cambrian-1/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 34 | [LLaVA-OneVision](courses/34-llava-onevision/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 35 | [Molmo & PixMo](courses/35-molmo/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 36 | [Florence-2](courses/36-florence-2/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 37 | [Show-o](courses/37-show-o/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 38 | [Janus](courses/38-janus/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 39 | [Qwen2.5-Omni](courses/39-qwen2.5-omni/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 40 | [ColPali](courses/40-colpali/README.md) | [ ] | [ ] | [ ] | [ ] |
+| 41 | [Video-LLaVA](courses/41-video-llava/README.md) | [ ] | [ ] | [ ] | [ ] |

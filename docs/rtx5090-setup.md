@@ -2,6 +2,18 @@
 
 本仓库默认你有 **RTX 5090 32GB**。5090 是 Blackwell 架构（compute capability 12.0 / sm_120），最重要的坑是：**旧版 PyTorch/CUDA 轮子不认识它，表面装上了，实际会报 no kernel image 或直接不可用**。
 
+## 项目 venv
+
+本仓库的 `.venv` 用下面的方式创建：
+
+```powershell
+python -m venv --system-site-packages .venv
+```
+
+这样做的原因是：本机全局环境已经验证过 `torch 2.10.0+cu130`、`torchvision 0.25.0+cu130` 和 RTX 5090；`--system-site-packages` 直接复用这套 CUDA 轮子，避免在项目里再下载一份约 3GB 的 PyTorch。项目自己的额外依赖安装到 `.venv`，不会污染全局环境。
+
+如果以后需要完全隔离的环境，可以新建一个独立 venv，并参照仓库的 `requirements.txt` 自行安装；本仓库实验都用 `.venv\Scripts\python.exe` 运行。
+
 ## 推荐布局
 
 - **Windows 主机 + WSL2（Ubuntu 22.04/24.04）**：训练、微调和 vLLM/SGLang 都以 WSL2 为主。
