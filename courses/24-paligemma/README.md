@@ -4,6 +4,10 @@
 
 > **提示**：原清单里的 “PileGemma” 按公开资料应指 Google 的 PaliGemma；本目录统一使用 PaliGemma。
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 PaliGemma 用 SigLIP + Gemma-2B 构成 3B 级 VLM，强调 transfer 和多任务 token 设计，适合学习轻量 VLM 的微调配方。
