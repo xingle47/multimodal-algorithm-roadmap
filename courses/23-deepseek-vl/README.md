@@ -1,0 +1,50 @@
+# 23 · DeepSeek-VL
+
+> P1 · VLM 家族（扩展阅读）　｜　原始论文：**DeepSeek-VL: Towards Real-World Vision-Language Understanding**
+
+## 为什么读它
+
+DeepSeek-VL 关注真实世界场景下的图文理解，混合视觉编码器、OCR 和网页数据配方都值得看。
+
+## 原始论文
+
+- **标题**：DeepSeek-VL: Towards Real-World Vision-Language Understanding
+- **作者**：Haoyu Lu, Wen Liu, Bo Zhang 等（DeepSeek-AI）
+- **发表**：arXiv preprint / 技术报告（2024）
+- **arXiv**：[abs/2403.05525](https://arxiv.org/abs/2403.05525)
+- **PDF**：[arxiv.org/pdf/2403.05525](https://arxiv.org/pdf/2403.05525)
+
+## 官方资源
+
+- [官方代码（deepseek-ai/DeepSeek-VL）](https://github.com/deepseek-ai/DeepSeek-VL)
+- [官方权重（DeepSeek-VL-7B-Chat）](https://huggingface.co/deepseek-ai/deepseek-vl-7b-chat)
+- [后续版本代码（DeepSeek-VL2）](https://github.com/deepseek-ai/DeepSeek-VL2)
+- [后续版本权重（DeepSeek-VL2）](https://huggingface.co/deepseek-ai/deepseek-vl2)
+
+## 学习仓库与补充资料
+
+- [DeepSeek-VL 官方 README](https://github.com/deepseek-ai/DeepSeek-VL)
+- [DeepSeek-VL2 官方 README](https://github.com/deepseek-ai/DeepSeek-VL2)
+
+## 读完要能回答
+
+1. 为什么用 SigLIP + SAM/其他视觉编码器混合？
+2. 高分辨率图像如何避免视觉 token 爆炸？
+3. 网页截图、OCR、图表数据在预训练中如何构造？
+4. DeepSeek-VL2 的 MoE 视觉-语言架构改进了什么？
+5. 真实世界数据比学术 benchmark 多覆盖了哪些难点？
+
+## RTX 5090 实践任务
+
+跑 DeepSeek-VL-7B-Chat 做 OCR、图表和网页截图理解；准备 30 张真实截图，与 Qwen2.5-VL-7B 做定性对比。若显存允许，尝试 DeepSeek-VL2 的量化版本。
+
+## 完成标准
+
+- [ ] 能合上论文讲清：问题、核心方法、关键实验、局限性
+- [ ] 至少跑通一个官方/学习仓库示例，保存环境、命令和日志
+- [ ] 完成上面的 5090 实践任务，记录质量、显存、延迟（如适用）
+- [ ] 在 [notes.md](notes.md) 写下结论和 1 个仍未解决的问题
+
+## 导航
+
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：MiniCPM-V 4.5](../22-minicpm-v-4.5/README.md) · [下一站：PaliGemma →](../24-paligemma/README.md)

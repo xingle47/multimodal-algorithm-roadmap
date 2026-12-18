@@ -1,0 +1,49 @@
+# 18 · InternVL3
+
+> P1 · VLM 家族（扩展阅读）　｜　原始论文：**InternVL3: Exploring Advanced Training and Test-Time Recipes for Open-Source Multimodal Models**
+
+## 为什么读它
+
+InternVL3 重点在“原生多模态预训练”和训练/测试配方，适合研究如何把图文混合训练流程做得更干净。
+
+## 原始论文
+
+- **标题**：InternVL3: Exploring Advanced Training and Test-Time Recipes for Open-Source Multimodal Models
+- **作者**：Jinguo Zhu, Weiyun Wang 等（InternVL Team）
+- **发表**：arXiv preprint / 技术报告（2025）
+- **arXiv**：[abs/2504.10479](https://arxiv.org/abs/2504.10479)
+- **PDF**：[arxiv.org/pdf/2504.10479](https://arxiv.org/pdf/2504.10479)
+
+## 官方资源
+
+- [官方代码（OpenGVLab/InternVL）](https://github.com/OpenGVLab/InternVL)
+- [官方技术文档](https://internvl.readthedocs.io/en/latest/)
+- [官方权重（InternVL3-8B）](https://huggingface.co/OpenGVLab/InternVL3-8B)
+
+## 学习仓库与补充资料
+
+- [InternVL 官方 README 与训练说明](https://github.com/OpenGVLab/InternVL)
+- [InternVL 技术文档](https://internvl.readthedocs.io/en/latest/)
+
+## 读完要能回答
+
+1. native multimodal pretraining 与先训练 LLM 再接入视觉有什么差别？
+2. V2PE（Variable Visual Position Encoding）有什么作用？
+3. 图文混合训练如何处理不同任务的 loss 和模板？
+4. test-time scaling 对结果有什么影响？
+5. InternVL3 与 InternVL2.5 最关键的变化是什么？
+
+## RTX 5090 实践任务
+
+本地运行 InternVL3-8B，对比 InternVL2.5-8B 在 OCR、图表、多图任务上的输出；尝试用官方 prompt 模板复现一组评测结果。
+
+## 完成标准
+
+- [ ] 能合上论文讲清：问题、核心方法、关键实验、局限性
+- [ ] 至少跑通一个官方/学习仓库示例，保存环境、命令和日志
+- [ ] 完成上面的 5090 实践任务，记录质量、显存、延迟（如适用）
+- [ ] 在 [notes.md](notes.md) 写下结论和 1 个仍未解决的问题
+
+## 导航
+
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：InternVL 2.5](../17-internvl-2.5/README.md) · [下一站：InternVL 3.5 →](../19-internvl-3.5/README.md)

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+.env.*
+
+# Notebooks / caches
+.ipynb_checkpoints/
+.cache/
+.hf_cache/
+
+# Model weights, datasets and generated outputs
+models/
+checkpoints/
+data/
+outputs/
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.pth
+*.onnx
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

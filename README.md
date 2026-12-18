@@ -1,0 +1,88 @@
+# 多模态算法学习路线（VLM）
+
+面向多模态 / 视觉语言算法岗的学习仓库。前置 P0 已跳过，直接从 P1 开始。
+
+> 适合有后端工程经验、数学和机器学习基础需要边做边补的人。目标不是“看完所有论文”，而是能读论文、跑模型、做评测、做微调，并把它部署成能讲清楚的项目。
+
+本机硬件：**RTX 5090 32GB**。所有实践任务按单卡显存设计。
+
+## 快速开始
+
+1. 按 [RTX 5090 本地环境](docs/rtx5090-setup.md) 配好 WSL2 / PyTorch / 推理环境。
+2. 打开 [课程总览](courses/README.md)，先走主线。
+3. 每课按 README 的“读完要能回答”和“RTX 5090 实践任务”执行，笔记写进该课的 `notes.md`。
+4. 在 [学习进度](PROGRESS.md) 记录完成情况。
+
+## 课程地图
+
+### P1 · 基础
+
+[Transformer](courses/01-transformer/README.md) · [ResNet](courses/02-resnet/README.md) · [ViT](courses/03-vit/README.md) · [Swin Transformer](courses/04-swin-transformer/README.md)
+
+### P1 · 跨模态基础
+
+[CLIP](courses/05-clip/README.md) · [BLIP](courses/06-blip/README.md) · [BLIP-2](courses/07-blip-2/README.md)
+
+### P1 · VLM 入门
+
+[LLaVA](courses/08-llava/README.md) · [LLaVA-1.5](courses/09-llava-1.5/README.md) · [VLM 入门综述](courses/10-vlm-survey/README.md)
+
+### P1 · VLM 家族（扩展阅读）
+
+[Qwen-VL](courses/11-qwen-vl/README.md) · [Qwen2-VL](courses/12-qwen2-vl/README.md) · [Qwen2.5-VL](courses/13-qwen2.5-vl/README.md) · [Qwen3-VL](courses/14-qwen3-vl/README.md) · [InternVL](courses/15-internvl/README.md) · [InternVL 1.5](courses/16-internvl-1.5/README.md) · [InternVL 2.5](courses/17-internvl-2.5/README.md) · [InternVL3](courses/18-internvl3/README.md) · [InternVL 3.5](courses/19-internvl-3.5/README.md) · [GLM-4.1V / GLM-4.5V](courses/20-glm-4.1v-4.5v/README.md) · [MiniCPM-V](courses/21-minicpm-v/README.md) · [MiniCPM-V 4.5](courses/22-minicpm-v-4.5/README.md) · [DeepSeek-VL](courses/23-deepseek-vl/README.md) · [PaliGemma](courses/24-paligemma/README.md) · [Seed1.5-VL](courses/25-seed1.5-vl/README.md) · [Kimi-VL](courses/26-kimi-vl/README.md)
+
+## 推荐阅读顺序
+
+**主线**：Transformer → ResNet → ViT → CLIP → LLaVA → LLaVA-1.5 → VLM 综述。
+
+**穿插**：Swin、BLIP、BLIP-2。Swin 放在 ViT 后；BLIP 系列放在 CLIP 后、LLaVA 前。
+
+**扩展**：Qwen、InternVL、GLM、MiniCPM、DeepSeek、PaliGemma、Seed、Kimi。先挑 2-3 个家族精读，其他泛读。
+
+## 每课的固定流程
+
+1. 先通读论文摘要、图、实验表和结论，写 5 行摘要。
+2. 对照本课的问题清单精读方法部分，画出数据流/模型结构。
+3. 跑官方或学习仓库示例；记录环境、命令、显存、延迟。
+4. 完成 5090 任务，写下失败案例和仍未解决的问题。
+
+## 目录结构
+
+```text
+.
+├── README.md                  # 总览
+├── PROGRESS.md                # 学习进度
+├── courses/                   # 每课一个目录：README.md + notes.md
+├── docs/
+│   ├── rtx5090-setup.md       # 本地环境与显存规划
+│   ├── paper-reading.md       # 论文阅读方法
+│   ├── projects.md            # 用于求职的两个项目模板
+│   ├── github-setup.md        # 本地仓库推送到 GitHub
+│   └── sources.md             # 选题来源与版权说明
+└── scripts/
+    ├── course_catalog.py      # 课程元数据（改这里）
+    ├── build_course.py        # 生成 README/索引/进度表
+    └── check_gpu.py           # 验证 Blackwell/CUDA
+```
+
+## 相关文档
+
+- [RTX 5090 本地环境](docs/rtx5090-setup.md)
+- [论文阅读方法](docs/paper-reading.md)
+- [两个求职项目模板](docs/projects.md)
+- [GitHub 建库与推送](docs/github-setup.md)
+- [选题来源与版权说明](docs/sources.md)
+
+## 维护
+
+课程列表在 [`scripts/course_catalog.py`](scripts/course_catalog.py) 中。改完后运行：
+
+```bash
+python scripts/build_course.py
+```
+
+这会重新生成所有课程 README、课程总览和进度表；不会覆盖已有的 `notes.md` 个人笔记。
+
+## 资源说明
+
+资料链接均指向原始 arXiv、官方 GitHub、官方文档或公开学习仓库。选题清单参考了 [gelthin 的知乎回答](https://www.zhihu.com/question/647236586/answer/1969190944474628160)，详细说明见 [docs/sources.md](docs/sources.md)。
