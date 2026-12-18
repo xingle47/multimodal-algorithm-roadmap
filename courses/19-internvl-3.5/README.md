@@ -2,6 +2,10 @@
 
 > P1 · VLM 家族（扩展阅读）　｜　原始论文：**InternVL3.5: Advancing Open-Source Multimodal Models in Versatility, Reasoning, and Efficiency**
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 InternVL3.5 更强调通用性、推理和推理效率，适合看开源 VLM 如何向可部署的推理模型演进。

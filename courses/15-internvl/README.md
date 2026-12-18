@@ -2,6 +2,10 @@
 
 > P1 · VLM 家族（扩展阅读）　｜　原始论文：**InternVL: Scaling up Vision Foundation Models and Aligning for Generic Visual-Linguistic Tasks**
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 InternVL 把视觉编码器放大到 6B 级别，并系统研究视觉基础模型与语言模型的对齐。它的问题意识和数据/训练配方值得读。

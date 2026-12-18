@@ -2,6 +2,10 @@
 
 > P1 · VLM 家族（扩展阅读）　｜　原始论文：**MiniCPM-V: A GPT-4V Level MLLM on Your Phone**
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 MiniCPM-V 关注端侧和高效多模态理解，适合研究小参数模型如何做高分辨率图像、视频和 OCR。

@@ -2,6 +2,10 @@
 
 > P1 · VLM 家族（扩展阅读）　｜　原始论文：**Qwen2.5-VL Technical Report**
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 Qwen2.5-VL 是 2025 年开源 VLM 的重要基线，文档解析、视觉定位、视频理解和 GUI Agent 都有覆盖。
