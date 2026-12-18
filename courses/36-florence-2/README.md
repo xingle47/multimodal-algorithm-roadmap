@@ -4,6 +4,10 @@
 
 > **提示**：Microsoft 没有单独维护的 Florence-2 PyTorch 训练仓库；官方权重和 PyTorch 推理实现由 Hugging Face Transformers 提供。
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 Florence-2 用统一 seq2seq 模型和任务 prompt 处理 caption、检测、分割、OCR 等多任务，是“一个模型多种视觉任务”的代表。

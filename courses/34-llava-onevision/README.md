@@ -4,6 +4,10 @@
 
 > **提示**：LLaVA-OneVision 的训练管线在 LLaVA-NeXT 仓库中已标记为 legacy；新训练管线可继续关注 LMMs-Engine。
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 LLaVA-OneVision 用一个模型统一单图、多图和视频任务，重点看 AnyRes 输入、视觉 token 组织和跨任务迁移。
