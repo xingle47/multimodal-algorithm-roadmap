@@ -2,6 +2,13 @@
 
 > P1 · 跨模态基础　｜　原始论文：**Learning Transferable Visual Models From Natural Language Supervision**
 
+## 学习入口
+
+- [原理与数据流（先读）](impl/README.md)
+- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
+- [可复跑实验](impl/run.py)
+- [真实运行结果](impl/results.md)
+
 ## 为什么读它
 
 CLIP 确立了图像-文本对比学习范式，是零样本分类、跨模态检索和 VLM 视觉-语言对齐的基础。
