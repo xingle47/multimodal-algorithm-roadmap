@@ -2,6 +2,10 @@
 
 > P1 · VLM 家族（扩展阅读）　｜　原始论文：**DeepSeek-VL: Towards Real-World Vision-Language Understanding**
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 DeepSeek-VL 关注真实世界场景下的图文理解，混合视觉编码器、OCR 和网页数据配方都值得看。

@@ -2,6 +2,13 @@
 
 > P1 · VLM 家族（扩展阅读）　｜　原始论文：**Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution**
 
+## 学习入口
+
+- [原理与数据流（先读）](impl/README.md)
+- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
+- [可复跑实验](impl/run.py)
+- [真实运行结果](impl/results.md)
+
 ## 为什么读它
 
 Qwen2-VL 的 dynamic resolution 和 M-RoPE 是后续 Qwen-VL 系列的基础，也代表了“任意分辨率”这条路线。
