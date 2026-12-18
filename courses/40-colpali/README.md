@@ -2,6 +2,10 @@
 
 > P2 · 检索与视频　｜　原始论文：**ColPali: Efficient Document Retrieval with Vision Language Models**
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 ColPali 不做 OCR、也不做文本解析，直接把文档页图像编码成多向量表示，用 late interaction 做检索；非常贴合后端/检索工程背景。

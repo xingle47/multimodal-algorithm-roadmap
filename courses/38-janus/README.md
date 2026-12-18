@@ -2,6 +2,10 @@
 
 > P2 · 统一与全模态　｜　原始论文：**Janus: Decoupling Visual Encoding for Unified Multimodal Understanding and Generation**
 
+## 学习入口
+
+- [论文原文与阅读提示](paper/README.md)
+
 ## 为什么读它
 
 Janus 指出“理解”和“生成”对视觉表征的要求不同，因此解耦两条视觉编码路径，再交给共享 Transformer 处理。
