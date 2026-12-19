@@ -13,7 +13,7 @@
 
 - PyTorch 源码：42/42 个仓库已克隆
 - 权重：10/39 个已下载；其中 10 个标记为默认拉取
-- 论文 PDF：40/41 篇已下载
+- 论文 PDF：41/41 篇已下载
 
 ## 逐课状态
 
@@ -28,7 +28,7 @@
 | 7 | [BLIP-2](../courses/07-blip-2/README.md) | [salesforce/LAVIS](https://github.com/salesforce/LAVIS)（已克隆） | [Salesforce/blip2-opt-2.7b](https://huggingface.co/Salesforce/blip2-opt-2.7b)（未下载（默认跳过）） | [已下载](https://arxiv.org/abs/2301.12597) |
 | 8 | [LLaVA](../courses/08-llava/README.md) | [haotian-liu/LLaVA](https://github.com/haotian-liu/LLaVA)（已克隆） | [liuhaotian/llava-v1.5-7b](https://huggingface.co/liuhaotian/llava-v1.5-7b)（未下载（默认跳过）） | [已下载](https://arxiv.org/abs/2304.08485) |
 | 9 | [LLaVA-1.5](../courses/09-llava-1.5/README.md) | [haotian-liu/LLaVA](https://github.com/haotian-liu/LLaVA)（已克隆） | [liuhaotian/llava-v1.5-7b](https://huggingface.co/liuhaotian/llava-v1.5-7b)（未下载（默认跳过）） | [已下载](https://arxiv.org/abs/2310.03744) |
-| 10 | [VLM 入门综述](../courses/10-vlm-survey/README.md) | — | — | [待下载](https://arxiv.org/abs/2405.17247) |
+| 10 | [VLM 入门综述](../courses/10-vlm-survey/README.md) | — | — | [已下载](https://arxiv.org/abs/2405.17247) |
 | 11 | [Qwen-VL](../courses/11-qwen-vl/README.md) | [QwenLM/Qwen-VL](https://github.com/QwenLM/Qwen-VL)（已克隆） | [Qwen/Qwen-VL-Chat-Int4](https://huggingface.co/Qwen/Qwen-VL-Chat-Int4)（未下载（默认跳过）） | [已下载](https://arxiv.org/abs/2308.12966) |
 | 12 | [Qwen2-VL](../courses/12-qwen2-vl/README.md) | [QwenLM/Qwen2-VL](https://github.com/QwenLM/Qwen2-VL)（已克隆） | [Qwen/Qwen2-VL-2B-Instruct](https://huggingface.co/Qwen/Qwen2-VL-2B-Instruct)（未下载（默认跳过）） | [已下载](https://arxiv.org/abs/2409.12191) |
 | 13 | [Qwen2.5-VL](../courses/13-qwen2.5-vl/README.md) | [QwenLM/Qwen2.5-VL](https://github.com/QwenLM/Qwen2.5-VL)（已克隆） | [Qwen/Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct)（未下载（默认跳过）） | [已下载](https://arxiv.org/abs/2502.13923) |

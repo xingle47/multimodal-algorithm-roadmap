@@ -9,7 +9,7 @@
 - **Authors:** Florian Bordes, Richard Yuanzhe Pang, Anurag Ajay, Alexander C. Li, Adrien Bardes 等（Meta 及合作机构）
 - **Venue / 发表:** arXiv preprint / 教程综述（2024）
 - **arXiv:** [2405.17247](https://arxiv.org/abs/2405.17247)
-- **Local PDF:** `paper/paper.pdf`（尚未下载）
+- **Local PDF:** `paper/paper.pdf`（本地已下载，不入 Git）
 
 ## 2. Abstract / 摘要
 
