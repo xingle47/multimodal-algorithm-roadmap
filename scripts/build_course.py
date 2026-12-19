@@ -307,6 +307,8 @@ def render_root() -> str:
             "    ├── build_course.py        # 生成 README/索引/进度表",
             "    ├── asset_catalog.py       # 每课源码/权重映射",
             "    ├── fetch_assets.py        # 克隆源码、下载 PDF 与权重",
+            "    ├── generate_bilingual.py  # 生成 paper/bilingual.md（中英对照）",
+            "    ├── check_repo.py          # 验证课程文件、链接、注释和双语材料",
             "    ├── prepare_datasets.py   # 下载/准备本地小数据集",
             "    └── check_gpu.py           # 验证 Blackwell/CUDA",
             "```",

@@ -10,8 +10,9 @@ CLIP 在一个 batch 内做 softmax，每个图文对要和所有其他文本/�
 ## 2. 两种损失
 
 ```text
-image_emb, text_emb 都做 L2 归一化
-similarity = image_emb @ text_emb.T
+图像 (B,3,32,32) → ImageEncoder → image_emb (B,64) → L2 normalize
+文本 token → TextEncoder → text_emb (B,L,64) → L2 normalize
+image_emb @ text_emb.T → similarity (B,B) → SigmoidLoss / SoftmaxLoss
 ```
 
 **CLIP softmax（InfoNCE）**：
