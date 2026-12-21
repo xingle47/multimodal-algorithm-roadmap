@@ -178,14 +178,14 @@ def clone_code(slug: str, item: dict, *, force: bool = False) -> bool:
 
 
 def write_code_sources(slug: str) -> None:
-    """Write a local (gitignored) source note next to the clones."""
+    """Write a provenance note for the vendored reference code."""
     code_dir = COURSES_DIR / slug / "code"
     if not code_dir.exists():
         return
     lines = ["# 本课 PyTorch 源码", ""]
     for item in ASSETS[slug]["code"]:
         target = code_dir / item["dir"]
-        status = "已克隆" if target.exists() else "未克隆"
+        status = "已纳入 Git" if target.exists() else "未找到"
         try:
             commit = subprocess.run(
                 ["git", "-C", str(target), "rev-parse", "--short", "HEAD"],
@@ -323,7 +323,7 @@ def ensure_paper_readme(slug: str, course: dict) -> None:
 
 
 def code_status(slug: str, item: dict) -> str:
-    return "已克隆" if code_target(slug, item).exists() else "待克隆"
+    return "已纳入 Git" if code_target(slug, item).exists() else "待补齐"
 
 
 def paper_status(slug: str) -> str:
@@ -344,9 +344,10 @@ def generate_assets_doc() -> None:
     docs_dir = ROOT / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     lines = [
-        "# 本地源码、权重与论文状态",
+        "# 参考源码、权重与论文状态",
         "",
-        "> `courses/<slug>/code/`、`courses/<slug>/weights/` 和 `paper.pdf` 只保存在本地，不提交到 Git；原因是大体积与第三方许可证。",
+        "> `courses/<slug>/code/` 中的参考 PyTorch 源码已纳入 Git（保留上游 commit、LICENSE；为控制体积裁剪了图片、视频、PDF、权重和大体积数据）。",
+        "> `courses/<slug>/weights/` 和 `courses/<slug>/paper/paper.pdf` 仍只保存在本地，不提交到 Git（体积与第三方许可原因）。",
         "> 此表由 `scripts/fetch_assets.py` 根据本地目录状态生成，上游链接是权威来源。",
         "",
         "## 路径约定",
@@ -369,15 +370,17 @@ def generate_assets_doc() -> None:
     weight_selected = sum(1 for v in ASSETS.values() for item in v["weights"] if item.get("download"))
     weight_done = sum(1 for slug, v in ASSETS.items() for item in v["weights"] if has_weight_files(weight_target(slug, item)))
     paper_done = sum(1 for course in COURSES if paper_status(course["slug"]) == "已下载")
+    hf_code_ready = (COURSES_DIR / "26-kimi-vl" / "code" / "Kimi-VL-HF").exists()
     lines.extend(
         [
-            f"- PyTorch 源码：{code_done}/{code_total} 个仓库已克隆",
+            f"- GitHub 参考源码：{code_done}/{code_total} 个仓库已纳入 Git",
+            f"- 额外官方 HF 源码：Kimi-VL-HF（{'已纳入 Git' if hf_code_ready else '未找到'}）",
             f"- 权重：{weight_done}/{weight_total} 个已下载；其中 {weight_selected} 个标记为默认拉取",
             f"- 论文 PDF：{paper_done}/{len(COURSES)} 篇已下载",
             "",
             "## 逐课状态",
             "",
-            "| # | 课程 | PyTorch 源码 | 权重 | 论文 PDF |",
+            "| # | 课程 | GitHub 参考源码 | 权重 | 论文 PDF |",
             "|---:|---|---|---|---|",
         ]
     )

@@ -12,11 +12,11 @@ venv/
 .cache/
 .hf_cache/
 
-# Model weights, datasets and generated outputs
-models/
-checkpoints/
-data/
-outputs/
+# Model weights, datasets and generated outputs (top-level only)
+/models/
+/checkpoints/
+/data/
+/outputs/
 *.safetensors
 *.bin
 *.gguf
@@ -25,11 +25,12 @@ outputs/
 *.onnx
 *.log
 
-# Local course assets (third-party code, weights, paper PDFs)
-courses/*/code/
+# Local-only course assets (weights and paper PDFs; reference source is tracked)
 courses/*/weights/
 courses/*/paper/*.pdf
 courses/*/paper/*.download
+# Community reproduction without a LICENSE: keep local, do not redistribute
+courses/24-paligemma/code/pytorch-paligemma/
 
 # IDE / OS
 .idea/

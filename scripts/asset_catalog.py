@@ -1,9 +1,9 @@
 """Per-course asset mapping: PyTorch code, Hugging Face weights, papers.
 
-Code and weights are downloaded locally under courses/<slug>/code and
-courses/<slug>/weights. They are deliberately gitignored: third-party
-repositories and model checkpoints should not be redistributed through this
-learning repository. The tracked docs/assets.md records what was fetched.
+Reference PyTorch code is vendored under courses/<slug>/code and tracked in
+Git, with upstream commit and license information preserved. Model weights and
+paper PDFs stay local under weights/ and paper/ and are gitignored. The tracked
+docs/assets.md records the local status and upstream links.
 """
 
 from __future__ import annotations
@@ -123,9 +123,15 @@ ASSETS: dict[str, dict] = {
         "weights_note": "",
     },
     "10-vlm-survey": {
-        "code": [],
+        "code": [
+            code(
+                "openai/CLIP",
+                kind="reference_high_star_pytorch",
+                note="综述本身没有官方实现；用对比式 VLM 的代表性高星 PyTorch 实现 CLIP 作为参考代码。",
+            )
+        ],
         "weights": [],
-        "weights_note": "综述没有模型权重和官方实现。",
+        "weights_note": "综述没有模型权重；CLIP 参考源码不包含权重。",
     },
     "11-qwen-vl": {
         "code": [code("QwenLM/Qwen-VL", kind="official_pytorch")],
@@ -243,11 +249,6 @@ ASSETS: dict[str, dict] = {
                 sparse=["src/transformers/models/paligemma"],
                 note="PaliGemma 官方训练代码是 JAX big_vision；PyTorch 实现位于 Transformers。",
             ),
-            code(
-                "hkproj/pytorch-paligemma",
-                kind="community_pytorch",
-                note="从零手写 PyTorch 的高 star 教学复刻，用于和官方实现对照。",
-            ),
         ],
         "weights": [
             weight("google/paligemma-3b-pt-224", download=False, size_gb=10.91, note="gated/manual，需要接受模型许可后才能下载")
@@ -260,7 +261,13 @@ ASSETS: dict[str, dict] = {
         "weights_note": "官方仓库以样例/API 为主，未发现可直接下载的完整权重；以仓库当前开放范围为准。",
     },
     "26-kimi-vl": {
-        "code": [code("MoonshotAI/Kimi-VL", kind="official_pytorch")],
+        "code": [
+            code(
+                "MoonshotAI/Kimi-VL",
+                kind="official_github_project",
+                note="官方 GitHub 仓库是项目说明/模型卡，不含建模代码；官方 PyTorch 代码在 Hugging Face 模型仓库，已另存为 code/Kimi-VL-HF。",
+            )
+        ],
         "weights": [
             weight("moonshotai/Kimi-VL-A3B-Instruct", download=False, size_gb=30.57, note="总参数约 16B，32GB 5090 上建议量化，默认不拉取")
         ],

@@ -14,11 +14,12 @@
 4. 每课按 README 的“读完要能回答”和“RTX 5090 实践任务”执行，笔记写进该课的 `notes.md`。
 5. 在 [学习进度](PROGRESS.md) 记录完成情况。
 
-## 本地源码、权重与论文
+## 参考源码、权重与论文
 
-- 统一拉取：`python scripts/fetch_assets.py`（默认克隆 PyTorch 源码并下载 arXiv PDF；加 `--weights` 下载默认选中的小权重）。
-- 状态和来源：[docs/assets.md](docs/assets.md)。
-- `code/`、`weights/`、`paper/*.pdf` 只在本地保存，不进入 Git。官方没有 PyTorch 仓库时，清单会标注原因并改用高 star 的 PyTorch 复刻。
+- 每课 `code/` 已纳入 Git，包含官方或高星 PyTorch 参考源码；来源、commit 与许可同时见各课 `code/SOURCES.md`。
+- 为控制仓库体积，源码快照裁剪了图片、视频、PDF、权重和大体积数据文件；第10课为综述，使用 CLIP 作为代表性高星参考实现。
+- `weights/` 和 `paper/*.pdf` 仍只保存在本地，不进入 Git。官方无 PyTorch 仓库时，清单会标注原因并改用高 star 的 PyTorch 复刻。
+- 本地状态和上游链接：[docs/assets.md](docs/assets.md)。
 
 ## 课程地图
 
@@ -71,7 +72,7 @@
 1. 先看本课 `impl/README.md` 和 `impl/core.py`：理解最小 PyTorch 核心模块、张量形状和数据流。
 2. 运行 `impl/run.py`，对照 `impl/results.md` 看实际输出、loss/指标和可复现命令。
 3. 看 `paper/bilingual.md` 和论文 PDF：把实现映射回论文方法、实验和局限。
-4. 再读官方 PyTorch 源码，在 `notes.md` 写下实现差异和可迁移点。
+4. 再读 `code/` 里的官方/参考 PyTorch 源码，在 `notes.md` 写下实现差异和可迁移点。
 
 ## 目录结构
 
@@ -87,7 +88,7 @@
 │       ├── notes.md
 │       ├── impl/              # 手写简易 PyTorch 实现、原理、实验与结果
 │       ├── paper/             # 论文 PDF（本地）与中英双语精读
-│       ├── code/              # 官方 PyTorch 源码（本地，gitignore）
+│       ├── code/              # 官方/参考 PyTorch 源码（已纳入 Git；大资产裁剪）
 │       └── weights/           # 可用权重（本地，gitignore）
 ├── docs/
 │   ├── rtx5090-setup.md       # 本地环境与显存规划
@@ -97,7 +98,7 @@
 │   ├── benchmarks.md          # MMMU/MathVista/HallusionBench 等评测基准
 │   ├── paper-bilingual-policy.md # 论文原文与中英对照策略
 │   ├── data.md                # 本地数据集来源与准备脚本
-│   ├── assets.md              # 本地源码/权重/PDF 拉取状态
+│   ├── assets.md              # 参考源码/权重/PDF 状态
 │   └── sources.md             # 选题来源与版权说明
 └── scripts/
     ├── course_catalog.py      # 课程元数据（改这里）
@@ -119,7 +120,7 @@
 - [多模态评测基准](docs/benchmarks.md)
 - [论文原文与中英对照策略](docs/paper-bilingual-policy.md)
 - [本地数据集与准备脚本](docs/data.md)
-- [本地源码/权重/PDF 拉取状态](docs/assets.md)
+- [参考源码/权重/PDF 状态](docs/assets.md)
 - [选题来源与版权说明](docs/sources.md)
 
 ## 维护

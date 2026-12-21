@@ -2,6 +2,7 @@ r"""Validate the multimodal course repository.
 
 Checks:
 - 41 numbered course directories exist and contain required docs/code.
+- Every course has a vendored PyTorch reference source under code/.
 - Every local Markdown link in the repository resolves.
 - Every line of `impl/core.py` and `impl/run.py` has a Chinese-style line comment.
 - Every course has a generated bilingual reading file with the expected sections.
@@ -30,6 +31,8 @@ REQUIRED = [
     "impl/core.py",
     "impl/run.py",
     "impl/results.md",
+    "code",
+    "code/SOURCES.md",
     "paper/README.md",
     "paper/bilingual.md",
 ]
@@ -68,6 +71,22 @@ def comment_missing_lines(path: Path) -> list[int]:
     return sorted(code_lines - comment_lines)
 
 
+def has_torch_source(course: Path) -> bool:
+    code = course / "code"
+    if not code.exists():
+        return False
+    for path in code.rglob("*.py"):
+        if "__pycache__" in path.parts:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if re.search(r"(?m)^\s*(?:import\s+torch\b|from\s+torch\b)", text):
+            return True
+    return False
+
+
 def link_errors() -> list[tuple[str, str]]:
     errors: list[tuple[str, str]] = []
     for md in ROOT.rglob("*.md"):
@@ -92,6 +111,8 @@ def main() -> int:
 
     bilingual_missing_mt: list[str] = []
     missing_pdfs: list[str] = []
+    torch_missing: list[str] = []
+    code_link_missing: list[str] = []
     for course in COURSES:
         for rel in REQUIRED:
             if not (course / rel).exists():
@@ -106,6 +127,13 @@ def main() -> int:
                 bilingual_missing_mt.append(course.name)
         if not (course / "paper" / "paper.pdf").exists():
             missing_pdfs.append(course.name)
+        if not has_torch_source(course):
+            torch_missing.append(course.name)
+            errors.append(f"{course.name}: no PyTorch source found under code/")
+        readme_path = course / "README.md"
+        if readme_path.exists() and "](code)" not in readme_path.read_text(encoding="utf-8"):
+            code_link_missing.append(course.name)
+            errors.append(f"{course.name}/README.md missing a local code link")
 
     for course in COURSES:
         for rel in ("impl/core.py", "impl/run.py"):
@@ -125,6 +153,11 @@ def main() -> int:
     print(f"courses checked: {len(COURSES)}")
     print(f"bilingual files: {len(list((ROOT / 'courses').glob('*/paper/bilingual.md')))}")
     print(f"pdfs present: {41 - len(missing_pdfs)}/41; missing: {missing_pdfs}")
+    print(
+        f"courses with PyTorch reference code: {len(COURSES) - len(torch_missing)}/{len(COURSES)}; "
+        f"missing: {torch_missing}"
+    )
+    print(f"course READMEs without code link: {code_link_missing}")
     print(f"bilingual files without NMT marker: {bilingual_missing_mt}")
     print(f"broken local links: {len(broken_links)}")
     if errors:
@@ -132,7 +165,10 @@ def main() -> int:
         for err in errors[:40]:
             print(" -", err)
         return 1
-    print("OK: required files, links, line comments and bilingual structure all pass")
+    print(
+        "OK: required files, links, line comments, bilingual structure "
+        "and PyTorch reference-code coverage all pass"
+    )
     return 0
 
 
