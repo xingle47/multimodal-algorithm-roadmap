@@ -15,4 +15,3 @@ datasets>=4.0
 huggingface_hub>=1.0
 transformers>=5.0
 safetensors>=0.8
-sentencepiece>=0.2

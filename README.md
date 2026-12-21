@@ -71,7 +71,7 @@
 
 1. 先看本课 `impl/README.md` 和 `impl/core.py`：理解最小 PyTorch 核心模块、张量形状和数据流。
 2. 运行 `impl/run.py`，对照 `impl/results.md` 看实际输出、loss/指标和可复现命令。
-3. 看 `paper/bilingual.md` 和论文 PDF：把实现映射回论文方法、实验和局限。
+3. 看论文 PDF：把实现映射回论文方法、实验和局限。
 4. 再读 `code/` 里的官方/参考 PyTorch 源码，在 `notes.md` 写下实现差异和可迁移点。
 
 ## 目录结构
@@ -87,7 +87,7 @@
 │       ├── README.md
 │       ├── notes.md
 │       ├── impl/              # 手写简易 PyTorch 实现、原理、实验与结果
-│       ├── paper/             # 论文 PDF（本地）与中英双语精读
+│       ├── paper/             # 论文 PDF（本地）
 │       ├── code/              # 官方/参考 PyTorch 源码（已纳入 Git；大资产裁剪）
 │       └── weights/           # 可用权重（本地，gitignore）
 ├── docs/
@@ -96,7 +96,6 @@
 │   ├── projects.md            # 用于求职的两个项目模板
 │   ├── github-setup.md        # 本地仓库推送到 GitHub
 │   ├── benchmarks.md          # MMMU/MathVista/HallusionBench 等评测基准
-│   ├── paper-bilingual-policy.md # 论文原文与中英对照策略
 │   ├── data.md                # 本地数据集来源与准备脚本
 │   ├── assets.md              # 参考源码/权重/PDF 状态
 │   └── sources.md             # 选题来源与版权说明
@@ -105,7 +104,6 @@
     ├── build_course.py        # 生成 README/索引/进度表
     ├── asset_catalog.py       # 每课源码/权重映射
     ├── fetch_assets.py        # 克隆源码、下载 PDF 与权重
-    ├── generate_bilingual.py  # 生成 paper/bilingual.md（中英对照）
     ├── check_repo.py          # 验证课程文件、链接、注释和双语材料
     ├── prepare_datasets.py   # 下载/准备本地小数据集
     └── check_gpu.py           # 验证 Blackwell/CUDA
@@ -118,7 +116,6 @@
 - [两个求职项目模板](docs/projects.md)
 - [GitHub 建库与推送](docs/github-setup.md)
 - [多模态评测基准](docs/benchmarks.md)
-- [论文原文与中英对照策略](docs/paper-bilingual-policy.md)
 - [本地数据集与准备脚本](docs/data.md)
 - [参考源码/权重/PDF 状态](docs/assets.md)
 - [选题来源与版权说明](docs/sources.md)

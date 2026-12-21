@@ -10,7 +10,6 @@
 - [真实运行结果](impl/results.md)
 - [本地官方/参考 PyTorch 源码](code)
 - [源码来源、commit 与许可](code/SOURCES.md)
-- [论文中英双语精读](paper/bilingual.md)
 - [论文原文与阅读提示](paper/README.md)
 
 ## 为什么读它
