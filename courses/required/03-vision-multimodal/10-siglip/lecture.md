@@ -9,14 +9,14 @@ SigLIP 要回答的问题是：能否把“从一堆候选里选正确的一个�
 ## 2. 前置知识
 
 - 对比学习：把匹配样本拉近、不匹配样本推远。
-- 余弦相似度与 L2 归一化：$\hat{\mathbf{u}}=\mathbf{u}/\|\mathbf{u}\|$，点积 $\hat{\mathbf{u}}^\cdot\hat{\mathbf{v}}\in[-1,1]$。
+- 余弦相似度与 L2 归一化：$\hat{\mathbf{u}}=\mathbf{u}/\|\mathbf{u}\|$，点积 $\hat{\mathbf{u}}\cdot\hat{\mathbf{v}}\in[-1,1]$。
 - sigmoid 与 log-sigmoid：$\sigma(x)=1/(1+e^{-x})$，且 $\log\sigma(x)=-\log(1+e^{-x})$。
 - 二分类与 BCE：真实标签 $y\in\{0,1\}$ 时损失为 $-[y\log p+(1-y)\log(1-p)]$；等价地可把 $y$ 写成 $\pm1$，用 $-\log\sigma(yx)$。
 - 损失量纲：两个不同目标函数的数值不能直接比大小，只能比它们训练出的表示和评测指标。
 
 ## 3. 核心概念与公式
 
-设图像嵌入 $\mathbf{u}_i$、文本嵌入 $\mathbf{v}_j$ 都是单位向量，相似度为 $S_{ij}=\mathbf{u}_i^\cdot\mathbf{v}_j$。SigLIP 给每个图文对构造一个 logit：
+设图像嵌入 $\mathbf{u}_i$、文本嵌入 $\mathbf{v}_j$ 都是单位向量，相似度为 $S_{ij}=\mathbf{u}_i\cdot\mathbf{v}_j$。SigLIP 给每个图文对构造一个 logit：
 
 $$
 \ell_{ij}=t\,S_{ij}+b

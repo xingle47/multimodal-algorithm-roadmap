@@ -12,24 +12,36 @@ Janus 处理“统一多模态理解与生成”的一个核心矛盾：理解�
 
 Janus 让同一张图像产生两路表示。本课的简化定义为：
 
-u = E_u(x) ∈ R^{B×64×D}（理解路径语义 token），
-g = E_g(x) ∈ R^{B×64×D}（生成路径 token）。
+$$
+\begin{aligned}
+u&=E_u(x)\in\mathbb{R}^{B\times64\times D}\quad(\text{理解路径语义 token}),\\
+g&=E_g(x)\in\mathbb{R}^{B\times64\times D}\quad(\text{生成路径 token}).
+\end{aligned}
+$$
 
 两路拼接后加类型和位置信息：
 
-S = [u, g] + type_embedding + pos_embedding ∈ R^{B×128×D}。
+$$
+S=[u,g]+\mathrm{type\_embedding}+\mathrm{pos\_embedding}\in\mathbb{R}^{B\times128\times D}
+$$
 
-共享 Transformer 对 S 做标准的自注意力与 FFN，输出 S'。理解分支取前 64 个 token，做均值池化后接分类头：
+共享 Transformer 对 $S$ 做标准的自注意力与 FFN，输出 $S'$。理解分支取前 64 个 token，做均值池化后接分类头：
 
-z_cls = Linear(mean(S'[:, :64], dim=1)) ∈ R^{B×10}。
+$$
+z_{\mathrm{cls}}=\mathrm{Linear}\big(\mathrm{mean}(S'[:, :64],\ \mathrm{dim}=1)\big)\in\mathbb{R}^{B\times10}
+$$
 
 生成分支取后 64 个 token，经过转置卷积解码器还原：
 
-x_hat = D_gen(S'[:, 64:]) ∈ R^{B×3×32×32}。
+$$
+\hat{x}=D_{\mathrm{gen}}(S'[:, 64:])\in\mathbb{R}^{B\times3\times32\times32}
+$$
 
 本课训练损失为
 
-L = CE(z_cls, y) + MSE(x_hat, x)。
+$$
+L=\mathrm{CE}(z_{\mathrm{cls}},y)+\mathrm{MSE}(\hat{x},x)
+$$
 
 `type_embedding` 给两路 token 不同的类型标记，避免模型只靠位置猜分支；位置 embedding 让序列中每个 token 有顺序。共享 Transformer 让理解 token 和生成 token 在同一序列里互相注意，但两路 encoder 权重不共享，因此可以保留不同的视觉归纳偏置。本课的 generation branch 是连续图像重建，不是 Janus 官方的离散 VQ token 自回归生成；这是结构验证上的简化，不能用 MSE 评价真实图像生成质量。
 
@@ -37,7 +49,7 @@ L = CE(z_cls, y) + MSE(x_hat, x)。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-本课数据流：图像 (B,3,32,32) 同时送入 `UnderstandingEncoder` 和 `GenerationEncoder`。前者用 `Conv2d(3→64, kernel=4, stride=4)` 得到 (B,64,64) 的语义 token；后者用两层 stride-2 卷积（32→16→8，每层 BatchNorm + GELU）得到 (B,64,64) 的生成 token。两路拼接后加 type/position embedding，得到 (B,128,64)，送入两层 `nn.TransformerEncoderLayer`。理解分支前 64 token 均值池化后接 `Linear(D,10)`，生成分支后 64 token 送入 `GenerationDecoder`：`ConvTranspose2d` 两次，8×8→16×16→32×32，输出 (B,3,32,32)。官方 Janus 中，理解路径的语义 encoder、生成路径的 VQ tokenizer 和共享 Transformer 是分开的模块，生成时先自回归产生视觉 token，再由 VQ decoder 变成像素；理解时使用理解 encoder 的视觉 token 与文本 token 一起生成文本。
+本课数据流：图像 $(B,3,32,32)$ 同时送入 `UnderstandingEncoder` 和 `GenerationEncoder`。前者用 `Conv2d(3→64, kernel=4, stride=4)` 得到 $(B,64,64)$ 的语义 token；后者用两层 stride-2 卷积（$32\to16\to8$，每层 BatchNorm + GELU）得到 $(B,64,64)$ 的生成 token。两路拼接后加 type/position embedding，得到 $(B,128,64)$，送入两层 `nn.TransformerEncoderLayer`。理解分支前 64 token 均值池化后接 `Linear(D,10)`，生成分支后 64 token 送入 `GenerationDecoder`：`ConvTranspose2d` 两次，$8\times8\to16\times16\to32\times32$，输出 $(B,3,32,32)$。官方 Janus 中，理解路径的语义 encoder、生成路径的 VQ tokenizer 和共享 Transformer 是分开的模块，生成时先自回归产生视觉 token，再由 VQ decoder 变成像素；理解时使用理解 encoder 的视觉 token 与文本 token 一起生成文本。
 
 ## 5. 训练目标与推理流程
 

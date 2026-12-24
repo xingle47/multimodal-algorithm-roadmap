@@ -8,19 +8,19 @@ InternVL 3.5 面向“通用性、推理、效率”继续推进开源 VLM。REA
 
 ## 2. 前置知识
 
-策略 π_θ(a|x)、类别分布与 softmax；采样、log 概率；REINFORCE 与 baseline；优势函数、方差；熵与探索；KL 散度；参考模型（冻结）；监督 warmup；交叉熵；组采样（GRPO 思想）。关键区分：监督学习用标签最大化 log π(标签)，RL 用自己的采样动作和 reward 更新；REINFORCE 的梯度是 E[∇log π(A|X)·R]，减去 baseline 可降方差。
+策略 $\pi_\theta(a\mid x)$、类别分布与 softmax；采样、log 概率；REINFORCE 与 baseline；优势函数、方差；熵与探索；KL 散度；参考模型（冻结）；监督 warmup；交叉熵；组采样（GRPO 思想）。关键区分：监督学习用标签最大化 $\log\pi(\text{标签})$，RL 用自己的采样动作和 reward 更新；REINFORCE 的梯度是 $\mathbb{E}[\nabla\log\pi(A\mid X)\cdot R]$，减去 baseline 可降方差。
 
 ## 3. 核心概念与公式
 
-本课策略把图像 x 映射成 logits∈R^10，采样动作 a~Categorical(softmax(logits))。对每张图采 G=4 个动作，奖励 r_g=1[a_g=y]（答对 1，否则 0）。组内归一化：μ=(1/G)Σ r_g，σ=sqrt((1/G)Σ(r_g-μ)²+ε)，advantage A_g=(r_g-μ)/σ。策略梯度损失 L_pg=-(1/(BG))Σ_g,b A_g·log π(a_g|x_b)（实现中在 (G,B) 上取 mean）。另外用熵鼓励探索：H=-Σ π log π，总 RL 损失为 L_pg - c_ent·H，c_ent=0.01。
+本课策略把图像 $x$ 映射成 $\text{logits}\in\mathbb{R}^{10}$，采样动作 $a\sim\text{Categorical}(\mathrm{softmax}(\text{logits}))$。对每张图采 $G=4$ 个动作，奖励 $r_g=\mathbf{1}[a_g=y]$（答对 1，否则 0）。组内归一化：$\mu=(1/G)\sum_g r_g$，$\sigma=\sqrt{(1/G)\sum_g(r_g-\mu)^2+\varepsilon}$，advantage $A_g=(r_g-\mu)/\sigma$。策略梯度损失 $L_{\text{pg}}=-(1/(BG))\sum_{g,b} A_g\cdot\log\pi(a_g\mid x_b)$（实现中在 $(G,B)$ 上取 mean）。另外用熵鼓励探索：$H=-\sum \pi\log\pi$，总 RL 损失为 $L_{\text{pg}}-c_{\text{ent}}\cdot H$，$c_{\text{ent}}=0.01$。
 
-KL 正则把策略拉向参考模型：KL(π_θ||π_ref)=Σ_a π_θ(a|x)·log(π_θ(a|x)/π_ref(a|x))。`run.py` 用 F.kl_div(F.log_softmax(logits), F.softmax(ref_logits), reduction="batchmean") 逐样本算 KL，再取 batch 平均；总损失 = rl_loss + 0.1·KL。参考模型是 warmup 后的副本，参数冻结。
+KL 正则把策略拉向参考模型：$\mathrm{KL}(\pi_\theta\|\pi_{\text{ref}})=\sum_a\pi_\theta(a\mid x)\cdot\log\frac{\pi_\theta(a\mid x)}{\pi_{\text{ref}}(a\mid x)}$。`run.py` 用 F.kl_div(F.log_softmax(logits), F.softmax(ref_logits), reduction="batchmean") 逐样本算 KL，再取 batch 平均；总损失 $=\text{rl\_loss}+0.1\cdot\mathrm{KL}$。参考模型是 warmup 后的副本，参数冻结。
 
-为什么需要组归一化？如果直接用 reward，答对样本的梯度方向好、答错样本的梯度方向坏，但不同图片难度不同，reward 尺度也不一。用组内均值作 baseline、再除以标准差，就得到“相对本组平均水平”的优势：比组内平均好就正、差就负，尺度也被一致化。极端情况若组内 reward 全相等（全 0 或全 1），A=0，策略梯度项为 0，只有 entropy/KL 可能提供信号；这就是“奖励恒定时梯度消失”的根源。
+为什么需要组归一化？如果直接用 reward，答对样本的梯度方向好、答错样本的梯度方向坏，但不同图片难度不同，reward 尺度也不一。用组内均值作 baseline、再除以标准差，就得到“相对本组平均水平”的优势：比组内平均好就正、差就负，尺度也被一致化。极端情况若组内 reward 全相等（全 0 或全 1），$A=0$，策略梯度项为 0，只有 entropy/KL 可能提供信号；这就是“奖励恒定时梯度消失”的根源。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-PolicyNet：三层卷积 (3→32 s2, 32→64 s2, 64→D s1) + BN/ReLU + 全局平均池化 → Linear(D,10)。`run.py` 的数据流：图像 (B,3,32,32)→logits (B,10)；Categorical(logits) 采样 actions (G,B)；log_probs (G,B)；rewards (G,B)；advantages (G,B)；loss 标量。run.py 先 6 个 epoch 监督训练（batch 64，AdamW lr=2e-3），记录 before_rl 的 test_acc；再 deepcopy 出 reference 并冻结；最后做 150 步 online RL（batch 32，AdamW lr=3e-4，weight_decay=0），每 25 步评估 test_acc、reward、KL。
+PolicyNet：三层卷积 $(3\to32,\ s=2;\ 32\to64,\ s=2;\ 64\to D,\ s=1)$ + BN/ReLU + 全局平均池化 $\to$ Linear$(D,10)$。`run.py` 的数据流：图像 $(B,3,32,32)$ $\to$ logits $(B,10)$；$\text{Categorical}(\text{logits})$ 采样 actions $(G,B)$；log_probs $(G,B)$；rewards $(G,B)$；advantages $(G,B)$；loss 标量。run.py 先 6 个 epoch 监督训练（batch 64，AdamW lr=2e-3），记录 before_rl 的 test_acc；再 deepcopy 出 reference 并冻结；最后做 150 步 online RL（batch 32，AdamW lr=3e-4，weight_decay=0），每 25 步评估 test_acc、reward、KL。
 
 真实 VLM 中，动作是生成 token 或答案，reward 可能来自规则验证、奖励模型或 verifier；CascadeRL 把 offline RL（MPO）与 online RL 串成阶段，先利用已有偏好数据，再让策略在采样中探索。本课只实现 online 阶段，不实现 MPO 与大规模训练系统。
 
@@ -28,7 +28,7 @@ PolicyNet：三层卷积 (3→32 s2, 32→64 s2, 64→D s1) + BN/ReLU + 全局�
 
 本课先做交叉熵 warmup，再做在线策略优化，评估始终用测试集 argmax 准确率。结果（本地 results.md）：模型 57,162 参数；warmup 6 epochs 后 before_rl test_acc=0.3809；online RL 150 步、group_size=4、entropy_coef=0.01、KL 系数 0.1，最终 after_rl test_acc=0.3887；期间 reward 在 0.2578–0.3594 间波动，KL 在 0.1575–0.3284 间变化。
 
-可以看到提升很小，原因包括：任务太简单、warmup 后的策略已较稳定、150 步很短、组采样 4 个动作的方差仍大、KL 系数把模型拉回参考模型。另一个观察是：在线阶段每步只处理随机抽样的图像，评测却覆盖整个测试集，因此策略在难类上的波动不会立刻反映在单批 reward 里；判断 RL 是否有效应看多次评测与多种子，而不是单个 25 步记录。这个实验的价值是验证数据流：采样→奖励→组归一化 advantage→策略梯度→KL 约束，而不是证明模型推理能力提升。
+可以看到提升很小，原因包括：任务太简单、warmup 后的策略已较稳定、150 步很短、组采样 4 个动作的方差仍大、KL 系数把模型拉回参考模型。另一个观察是：在线阶段每步只处理随机抽样的图像，评测却覆盖整个测试集，因此策略在难类上的波动不会立刻反映在单批 reward 里；判断 RL 是否有效应看多次评测与多种子，而不是单个 25 步记录。这个实验的价值是验证数据流：采样 $\to$ 奖励 $\to$ 组归一化 advantage $\to$ 策略梯度 $\to$ KL 约束，而不是证明模型推理能力提升。
 
 推理阶段不需要 reference 或 reward，只用当前策略（argmax 或按概率采样答案）。真实系统还要考虑：生成多次的成本、奖励计算的延迟、KL/熵/学习率对稳定性的影响，以及在线 RL 与 SFT、MPO 的配比。
 

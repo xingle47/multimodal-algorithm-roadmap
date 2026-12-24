@@ -39,23 +39,27 @@ Show-o 用一个 Transformer 同时做多模态理解和图像生成：理解分
 
 ## 3. 核心概念与公式
 
-设输入序列 token X∈Z^{B×S}，`image_mask` 是 (B,S) 的布尔张量，标记哪些位置是图像 token。输入表示是
+设输入序列 token $X\in\mathbb{Z}^{B\times S}$，`image_mask` 是 $(B,S)$ 的布尔张量，标记哪些位置是图像 token。输入表示是
 
-x = token_embedding(X) + type_embedding(image_mask) + pos_embedding(pos)，
+$$
+x=\mathrm{token\_embedding}(X)+\mathrm{type\_embedding}(\mathrm{image\_mask})+\mathrm{pos\_embedding}(\mathrm{pos})
+$$
 
-形状 (B,S,D)。本课文本词表 23、图像词表 64，共享的 `token_embedding` 有 87 个词；图像 token 在共享词表中的编号从文本词表之后开始。理解分支给入“全部图像 token + 文本 token”，文本头对每个文本位置输出下一个文本 token 的分布；生成分支给入“文本条件 token + 随机/固定 mask 的图像 token”，图像头在图像位置预测被遮住的颜色 token。两条损失分别是
+形状 $(B,S,D)$。本课文本词表 23、图像词表 64，共享的 `token_embedding` 有 87 个词；图像 token 在共享词表中的编号从文本词表之后开始。理解分支给入“全部图像 token + 文本 token”，文本头对每个文本位置输出下一个文本 token 的分布；生成分支给入“文本条件 token + 随机/固定 mask 的图像 token”，图像头在图像位置预测被遮住的颜色 token。两条损失分别是
 
-L_text = -Σ_{t∈text} log p_θ(x_t | x_<t, I)，L_img = -Σ_{i∈mask} log p_θ(image_i | 可见 token 和文本条件)。
+$$
+L_{\mathrm{text}}=-\sum_{t\in\mathrm{text}}\log p_\theta(x_t\mid x_{<t},I),\qquad L_{\mathrm{img}}=-\sum_{i\in\mathrm{mask}}\log p_\theta(\mathrm{image}_i\mid\text{可见 token 和文本条件})
+$$
 
-本课的生成分支没有实现完整的离散扩散采样调度，而是用固定的 checkerboard 50% mask 和 masked token 重构作为代理；它验证的是“掩码预测头能和自回归头一起训练”，而不是完整生成质量。总损失取 L=L_text+L_img（两个权重都为 1）。网络的自定义 omni-attention mask 决定可见性：文本 query 能看所有图像 token 和它之前的文本 token；图像 query 能看所有图像 token 和位于它之前的文本 token；PAD 不能作为 key。代码里的写法是 `allowed_text = img_k | (text_k & (kj <= qi))`、`allowed_image = img_k | (text_k & (kj < qi))`，再按 query 类型选择、去掉 PAD key，并在 PyTorch 里用 True 表示禁止（blocked）。这个 mask 同时保证文本的因果性和图像内部的双向性，也避免生成时图像位置偷看后面的文本。
+本课的生成分支没有实现完整的离散扩散采样调度，而是用固定的 checkerboard 50% mask 和 masked token 重构作为代理；它验证的是“掩码预测头能和自回归头一起训练”，而不是完整生成质量。总损失取 $L=L_{\mathrm{text}}+L_{\mathrm{img}}$（两个权重都为 1）。网络的自定义 omni-attention mask 决定可见性：文本 query 能看所有图像 token 和它之前的文本 token；图像 query 能看所有图像 token 和位于它之前的文本 token；PAD 不能作为 key。代码里的写法是 `allowed_text = img_k | (text_k & (kj <= qi))`、`allowed_image = img_k | (text_k & (kj < qi))`，再按 query 类型选择、去掉 PAD key，并在 PyTorch 里用 True 表示禁止（blocked）。这个 mask 同时保证文本的因果性和图像内部的双向性，也避免生成时图像位置偷看后面的文本。
 
-共享词表和位置空间的含义要理解到位：文本和图像都是同一条序列中的 token，只是类型 embedding 不同、使用的预测头不同；位置编码让模型知道先后顺序，type embedding 让模型知道当前是哪种模态。官方 Show-o 的图像 token 来自 VQ tokenizer，生成分支是离散扩散；本课为教学把图像 token 简化成 4×4 patch 的平均 RGB 每通道 2 bit，共 64 种颜色 token。
+共享词表和位置空间的含义要理解到位：文本和图像都是同一条序列中的 token，只是类型 embedding 不同、使用的预测头不同；位置编码让模型知道先后顺序，type embedding 让模型知道当前是哪种模态。官方 Show-o 的图像 token 来自 VQ tokenizer，生成分支是离散扩散；本课为教学把图像 token 简化成 $4\times4$ patch 的平均 RGB 每通道 2 bit，共 64 种颜色 token。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-`OmniBlock` 是带自定义 3D 多头注意力 mask 的 Transformer block：pre-norm 自注意力、残差、pre-norm FFN、残差。`ShowODualHead` 包含共享的 `token_embedding`（text_vocab+image_vocab）、`type_embedding`（2 种类型）、`pos_embedding`（max_len=80）、2 层 `OmniBlock`、输出 LayerNorm，以及 `text_head`（输出文本词表 logits）和 `image_head`（输出图像 token logits）。`forward(tokens, image_mask)` 返回两个 logits，形状都是 (B,S,V_text) 和 (B,S,V_image)；`_attn_mask` 构造 (B*H,S,S) 的 bool mask。
+`OmniBlock` 是带自定义 3D 多头注意力 mask 的 Transformer block：pre-norm 自注意力、残差、pre-norm FFN、残差。`ShowODualHead` 包含共享的 `token_embedding`（text_vocab+image_vocab）、`type_embedding`（2 种类型）、`pos_embedding`（max_len=80）、2 层 `OmniBlock`、输出 LayerNorm，以及 `text_head`（输出文本词表 logits）和 `image_head`（输出图像 token logits）。`forward(tokens, image_mask)` 返回两个 logits，形状都是 $(B,S,V_{\mathrm{text}})$ 和 $(B,S,V_{\mathrm{image}})$；`_attn_mask` 构造 $(B\cdot H,S,S)$ 的 bool mask。
 
-本课数据流：CIFAR 图像按 4×4 patch 得到 64 个图像 token；文本是类名字符，文本长度 11；理解输入为 `[图像 64] + [文本 11]`，生成输入为 `[文本条件] + [mask 后的图像 token]`。`run.py` 每个 batch 先算 text loss，再用固定 mask 算 image loss，相加后反向；第一步检查共享 embedding 的梯度：text_grad_norm=0.048573，image_grad_norm=0.097888，两条损失的梯度都非零。官方 Show-o 的完整流程则是：预训练 Transformer 编码多模态序列，文本位置用 next-token 预测，图像位置用离散扩散的 mask 预测；生成时迭代地解码/去噪图像 token，再由 tokenizer 还原像素。
+本课数据流：CIFAR 图像按 $4\times4$ patch 得到 64 个图像 token；文本是类名字符，文本长度 11；理解输入为 `[图像 64] + [文本 11]`，生成输入为 `[文本条件] + [mask 后的图像 token]`。`run.py` 每个 batch 先算 text loss，再用固定 mask 算 image loss，相加后反向；第一步检查共享 embedding 的梯度：text_grad_norm=0.048573，image_grad_norm=0.097888，两条损失的梯度都非零。官方 Show-o 的完整流程则是：预训练 Transformer 编码多模态序列，文本位置用 next-token 预测，图像位置用离散扩散的 mask 预测；生成时迭代地解码/去噪图像 token，再由 tokenizer 还原像素。
 
 ## 5. 训练目标与推理流程
 
@@ -69,7 +73,7 @@ L_text = -Σ_{t∈text} log p_θ(x_t | x_<t, I)，L_img = -Σ_{i∈mask} log p_�
 
 ## 7. 与本课机制实验的对应
 
-`OmniBlock` 提供带 omni-attention mask 的 Transformer；`ShowODualHead._attn_mask` 实现文本因果、图像双向的可见性规则；`forward` 返回 `text_head(x)` 和 `image_head(x)` 两套 logits。`run.py` 构造文本/图像 token、计算两条损失并检查共享 embedding 梯度。`impl/results.md` 输出：模型参数 83,543，text_vocab=23，image_vocab=64，text_len=11；第一步 `text_grad_norm=0.048573`、`image_grad_norm=0.097888`；8 个 epoch 后 `text_acc=0.8714`、`image_acc=0.4806`。这验证了：两条损失都经过共享 token_embedding 反传，共享主干同时被两种目标训练；图像 token 是 4×4 patch 平均 RGB 的 6-bit 颜色码，不是真实 VQ token；`image_acc` 是固定 mask 上的预测准确率，不是生成质量。与官方实现的差异见 `impl/README.md`：官方用大规模 VQ tokenizer、预训练 Transformer 和真实生成训练，本课用小模型、CIFAR 子集和简化 token；没有完整离散扩散调度、CFG 和生成评测。
+`OmniBlock` 提供带 omni-attention mask 的 Transformer；`ShowODualHead._attn_mask` 实现文本因果、图像双向的可见性规则；`forward` 返回 `text_head(x)` 和 `image_head(x)` 两套 logits。`run.py` 构造文本/图像 token、计算两条损失并检查共享 embedding 梯度。`impl/results.md` 输出：模型参数 83,543，text_vocab=23，image_vocab=64，text_len=11；第一步 `text_grad_norm=0.048573`、`image_grad_norm=0.097888`；8 个 epoch 后 `text_acc=0.8714`、`image_acc=0.4806`。这验证了：两条损失都经过共享 token_embedding 反传，共享主干同时被两种目标训练；图像 token 是 $4\times4$ patch 平均 RGB 的 6-bit 颜色码，不是真实 VQ token；`image_acc` 是固定 mask 上的预测准确率，不是生成质量。与官方实现的差异见 `impl/README.md`：官方用大规模 VQ tokenizer、预训练 Transformer 和真实生成训练，本课用小模型、CIFAR 子集和简化 token；没有完整离散扩散调度、CFG 和生成评测。
 
 ## 8. 自测与论文阅读提示
 

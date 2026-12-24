@@ -10,15 +10,15 @@ PaliGemma 是 Google 的 3B 级视觉-语言模型，目标不是单一对话，
 
 ## 3. 核心概念与公式
 
-定义序列 S：前 P 个 token 是 prefix（本课为 64 个图像 token 加 L 个 prompt 字符 token），最后 1 个是 `[ANSWER]`；真实生成则答案有多个 token。掩码 M∈{0,1}^{S×S}，1 表示禁止注意：i<P 且 j<P 时 M_ij=0（prefix 双向）；i≥P 且 j≤i 时 M_ij=0（答案因果）；其余为 1。注意力写成 Attention(Q,K,V)=softmax(QK^T/√d+M)V。若答案有多个 token y_1…y_T，则 L=-Σ_t log p(y_t | prefix, y_<t)；本课把生成简化成单 token 十分类，answer 位置隐状态经 head 得 logits o∈R^{10}，用交叉熵 L_CE=-Σ_c 1[y=c] log softmax(o_c)。
+定义序列 $S$：前 $P$ 个 token 是 prefix（本课为 64 个图像 token 加 $L$ 个 prompt 字符 token），最后 1 个是 `[ANSWER]`；真实生成则答案有多个 token。掩码 $M\in\{0,1\}^{S\times S}$，$1$ 表示禁止注意：$i<P$ 且 $j<P$ 时 $M_{ij}=0$（prefix 双向）；$i\ge P$ 且 $j\le i$ 时 $M_{ij}=0$（答案因果）；其余为 $1$。注意力写成 $\mathrm{Attention}(Q,K,V)=\mathrm{softmax}(QK^\top/\sqrt{d}+M)V$。若答案有多个 token $y_1,\dots,y_T$，则 $L=-\sum_t\log p(y_t\mid\mathrm{prefix},y_{<t})$；本课把生成简化成单 token 十分类，answer 位置隐状态经 head 得 logits $o\in\mathbb{R}^{10}$，用交叉熵 $L_{\mathrm{CE}}=-\sum_c\mathbf{1}[y=c]\log\mathrm{softmax}(o_c)$。
 
-SigLIP 对每个图像-文本对 (x_i,t_j) 定义 y_ij=+1（配对）或 -1（不配对），损失 L=-1/B² Σ_{i,j} log σ(y_ij (exp(τ)x_i·t_j+b))。CLIP 则把 batch 内相似度做横向 softmax 交叉熵；SigLIP 对每一对独立做二分类，不要求对整个 batch 归一化，τ 与 b 可学习。PaliGemma 的视觉塔使用预训练 SigLIP。
+SigLIP 对每个图像-文本对 $(x_i,t_j)$ 定义 $y_{ij}=+1$（配对）或 $-1$（不配对），损失 $L=-\frac{1}{B^2}\sum_{i,j}\log\sigma\big(y_{ij}(\exp(\tau)x_i\cdot t_j+b)\big)$。CLIP 则把 batch 内相似度做横向 softmax 交叉熵；SigLIP 对每一对独立做二分类，不要求对整个 batch 归一化，$\tau$ 与 $b$ 可学习。PaliGemma 的视觉塔使用预训练 SigLIP。
 
-Location token：把检测框 (x1,y1,x2,y2) 的每个坐标量化到离散 bin，再用 4 个专用 token 依次表示；输出是 token 序列，不是可解析的坐标文本，因此能与自回归目标统一。Segmentation token 用固定数量的专用 token 作为掩码的词表码字，解码端再还原成掩码。本课不实现这两类 token，只实现 prefix mask。
+Location token：把检测框 $(x_1,y_1,x_2,y_2)$ 的每个坐标量化到离散 bin，再用 4 个专用 token 依次表示；输出是 token 序列，不是可解析的坐标文本，因此能与自回归目标统一。Segmentation token 用固定数量的专用 token 作为掩码的词表码字，解码端再还原成掩码。本课不实现这两类 token，只实现 prefix mask。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-`core.py` 的 `PatchEmbed` 用 Conv2d(3→64,k=4,s=4)，32×32 得 8×8=64 个 (B,64) token。`MiniPaliGemma` 含字符 `text_embedding`（padding_idx=0）、可学习 `answer_token` (1,1,64)、长度 64+32+1 的绝对 `pos_embed`。前向时图像 (B,64,64) 拼接 prompt (B,L,64) 与 answer (B,1,64) 得 (B,64+L+1,64)，加位置编码，调用 `prefix_mask` 生成 (S,S) 掩码，再把文本 padding 与图像/答案两段拼成 `src_key_padding_mask`，送入 2 层 4 头、FFN 宽 128 的 TransformerEncoderLayer（pre-norm），最后取末位 (B,64) 过 LayerNorm 与 Linear 得 (B,10)。真实 PaliGemma 是 SigLIP 视觉编码器加 Gemma-2B 解码器，约 3B 参数；vision tower 输出 patch 序列经 projector 对齐到 LLM 维度，图像 token 位于 prompt 之前，后面接任务文本与答案。
+`core.py` 的 `PatchEmbed` 用 Conv2d(3→64,k=4,s=4)，$32\times32$ 得 $8\times8=64$ 个 $(B,64)$ token。`MiniPaliGemma` 含字符 `text_embedding`（padding_idx=0）、可学习 `answer_token` $(1,1,64)$、长度 $64+32+1$ 的绝对 `pos_embed`。前向时图像 $(B,64,64)$ 拼接 prompt $(B,L,64)$ 与 answer $(B,1,64)$ 得 $(B,64+L+1,64)$，加位置编码，调用 `prefix_mask` 生成 $(S,S)$ 掩码，再把文本 padding 与图像/答案两段拼成 `src_key_padding_mask`，送入 2 层 4 头、FFN 宽 128 的 TransformerEncoderLayer（pre-norm），最后取末位 $(B,64)$ 过 LayerNorm 与 Linear 得 $(B,10)$。真实 PaliGemma 是 SigLIP 视觉编码器加 Gemma-2B 解码器，约 3B 参数；vision tower 输出 patch 序列经 projector 对齐到 LLM 维度，图像 token 位于 prompt 之前，后面接任务文本与答案。
 
 ## 5. 训练目标与推理流程
 
@@ -30,7 +30,7 @@ Prefix 双向与 answer 因果的划分是核心：prefix 已知，允许双向�
 
 ## 7. 与本课机制实验的对应
 
-`PatchEmbed` 对应 SigLIP 的 patch 化；`MiniPaliGemma.prefix_mask` 生成 (S,S) 布尔掩码；`forward` 拼接图像、字符 prompt、answer 并接入 `src_key_padding_mask`；`head` 输出 10 类。`run.py` 在 CIFAR-10 tiny 上以固定 prompt `what is in this image?` 训练并评估。实验目的是验证“prefix 双向、answer 因果”的 mask 能正确前向与反向传播，0.35 的分类精度只是结构跑通的旁证。可以做的消融：把 prefix 也改成因果、去掉 padding mask、把 answer 换成多个可学习 token 再平均；失败样例可记录 prompt 长度与 padding 处理不一致时的性能波动。
+`PatchEmbed` 对应 SigLIP 的 patch 化；`MiniPaliGemma.prefix_mask` 生成 $(S,S)$ 布尔掩码；`forward` 拼接图像、字符 prompt、answer 并接入 `src_key_padding_mask`；`head` 输出 10 类。`run.py` 在 CIFAR-10 tiny 上以固定 prompt `what is in this image?` 训练并评估。实验目的是验证“prefix 双向、answer 因果”的 mask 能正确前向与反向传播，0.35 的分类精度只是结构跑通的旁证。可以做的消融：把 prefix 也改成因果、去掉 padding mask、把 answer 换成多个可学习 token 再平均；失败样例可记录 prompt 长度与 padding 处理不一致时的性能波动。
 
 ## 8. 自测与论文阅读提示
 

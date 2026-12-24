@@ -39,20 +39,24 @@ InstructBLIP 把 BLIP-2 的 Q-Former 改成 instruction-aware：文本指令不�
 
 ## 3. 核心概念与公式
 
-设 Q∈R^{Q×d} 为可学习 query（本课 Q=8，d=64），V∈R^{N×d} 为图像 token（N=64），T∈R^{L×d} 为指令 token。一个 block 依次计算：
+设 $Q\in\mathbb{R}^{Q\times d}$ 为可学习 query（本课 $Q=8$，$d=64$），$V\in\mathbb{R}^{N\times d}$ 为图像 token（$N=64$），$T\in\mathbb{R}^{L\times d}$ 为指令 token。一个 block 依次计算：
 
-Q1=Q+MHA(LN(Q),LN(Q),LN(Q))；
-Q2=Q1+MHA(LN(Q1),V,V)；
-Q3=Q2+MHA(LN(Q2),T,T; padding mask)；
-Q4=Q3+FFN(LN(Q3))。
+$$
+\begin{aligned}
+Q_1&=Q+\mathrm{MHA}(\mathrm{LN}(Q),\mathrm{LN}(Q),\mathrm{LN}(Q)),\\
+Q_2&=Q_1+\mathrm{MHA}(\mathrm{LN}(Q_1),V,V),\\
+Q_3&=Q_2+\mathrm{MHA}(\mathrm{LN}(Q_2),T,T;\ \text{padding mask}),\\
+Q_4&=Q_3+\mathrm{FFN}(\mathrm{LN}(Q_3)).
+\end{aligned}
+$$
 
-MHA 是缩放点积注意力；第三次注意里 query 作为 Q，指令 token 作为 K/V，padding 被屏蔽。输出 Q4∈R^{Q×d}，即 Q 个 instruction-aware query。本课 `core.py` 正是按该顺序实现。官方 InstructBLIP 的实现则把指令 token 与 query token 拼在一起送入 Q-Former 的自注意力（指令更早参与 query 与图像的交互）；本课用独立的指令交叉注意力模拟同一意图，属于教学简化。
+MHA 是缩放点积注意力；第三次注意里 query 作为 $Q$，指令 token 作为 $K/V$，padding 被屏蔽。输出 $Q_4\in\mathbb{R}^{Q\times d}$，即 $Q$ 个 instruction-aware query。本课 `core.py` 正是按该顺序实现。官方 InstructBLIP 的实现则把指令 token 与 query token 拼在一起送入 Q-Former 的自注意力（指令更早参与 query 与图像的交互）；本课用独立的指令交叉注意力模拟同一意图，属于教学简化。
 
 Q-Former 输出经投影后交给 LLM。指令微调阶段通常冻结视觉编码器与 LLM，只训练 Q-Former 和投影层（具体配置以官方为准）；生成任务在答案区间计算交叉熵，指令区间不计损失。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-数据流：图像 (B,3,32,32) → `PatchEmbed` 的 Conv2d(3→64,k=4,s=4) → 64 个 (B,64) token；指令字符序列 (B,L) → `instruction_embedding` → (B,L,64)；8 个可学习 query (1,8,64) 扩展为 (B,8,64)，经 2 层 `InstructionAwareBlock`，每层依次做 query 自注意力、query→图像交叉注意力、query→指令交叉注意力、FFN 残差；输出 (B,8,64)，取均值 (B,64)。`MiniInstructBLIP` 再经 `class_head` 得 (B,10) 与 `binary_head` 得 (B,2)。参数量 139,724。真实系统是视觉编码器、Q-Former、LLM 三件套，指令同时影响 Q-Former 的视觉抽取和 LLM 的生成。
+数据流：图像 $(B,3,32,32)$ → `PatchEmbed` 的 Conv2d(3→64,k=4,s=4) → 64 个 $(B,64)$ token；指令字符序列 $(B,L)$ → `instruction_embedding` → $(B,L,64)$；8 个可学习 query $(1,8,64)$ 扩展为 $(B,8,64)$，经 2 层 `InstructionAwareBlock`，每层依次做 query 自注意力、query→图像交叉注意力、query→指令交叉注意力、FFN 残差；输出 $(B,8,64)$，取均值 $(B,64)$。`MiniInstructBLIP` 再经 `class_head` 得 $(B,10)$ 与 `binary_head` 得 $(B,2)$。参数量 139,724。真实系统是视觉编码器、Q-Former、LLM 三件套，指令同时影响 Q-Former 的视觉抽取和 LLM 的生成。
 
 ## 5. 训练目标与推理流程
 
@@ -60,7 +64,7 @@ Q-Former 输出经投影后交给 LLM。指令微调阶段通常冻结视觉编�
 
 ## 6. 关键设计取舍与常见误区
 
-第一，query 数量是信息瓶颈：Q 少则 LLM 端 token 少、成本低，但可能漏掉细节；Q 多则保真但计算增加。第二，本课证明 query_diff>0，说明同一图像面对不同指令确实产生不同视觉表示；但这不等于准确率一定提升，仍需用下游指标检验。第三，二分类 83.2% 高于 10 类，主要是任务更容易且动物类占多数，不能说明 Q-Former 对二分类“更懂”。第四，官方实现与本地 lab 的指令交互位置不同（前者拼入 Q-Former 自注意力，后者用交叉注意力），比较时不要把结构差异误当能力差异。第五，instruction tuning 依赖数据格式与指令多样性，不能只换一句 prompt 就期待泛化。第六，若去掉 instruction cross-attention，query 将只依赖图像和可学习参数，指令只能通过最后分类头施加影响，这与 InstructBLIP 的设计本意不同。第七，冻结图像编码器和 LLM 是为了在有限显存下高效训练可插拔的 Q-Former，但也限制了视觉表征和语言建模的适配能力。
+第一，query 数量是信息瓶颈：Q 少则 LLM 端 token 少、成本低，但可能漏掉细节；Q 多则保真但计算增加。第二，本课证明 $\mathrm{query\_diff}>0$，说明同一图像面对不同指令确实产生不同视觉表示；但这不等于准确率一定提升，仍需用下游指标检验。第三，二分类 83.2% 高于 10 类，主要是任务更容易且动物类占多数，不能说明 Q-Former 对二分类“更懂”。第四，官方实现与本地 lab 的指令交互位置不同（前者拼入 Q-Former 自注意力，后者用交叉注意力），比较时不要把结构差异误当能力差异。第五，instruction tuning 依赖数据格式与指令多样性，不能只换一句 prompt 就期待泛化。第六，若去掉 instruction cross-attention，query 将只依赖图像和可学习参数，指令只能通过最后分类头施加影响，这与 InstructBLIP 的设计本意不同。第七，冻结图像编码器和 LLM 是为了在有限显存下高效训练可插拔的 Q-Former，但也限制了视觉表征和语言建模的适配能力。
 
 ## 7. 与本课机制实验的对应
 

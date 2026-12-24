@@ -10,13 +10,13 @@ Cambrian-1 从“视觉中心”出发，系统比较 20 多种视觉编码器�
 
 ## 3. 核心概念与公式
 
-设两条视觉流：细粒度 patch=4 得 64 个 token，粗粒度 patch=8 得 16 个 token。直接拼接会出现“尺度不同、网格不同”的问题，因此每个 token 先加自己的 2D 位置编码 φ(h,w) 与层级 embedding e_l：X=[F_fine+φ_fine+e_0; F_coarse+φ_coarse+e_1]∈R^{80×d}。e_l 让模型知道 token 来自哪一种尺度，φ 让不同网格的行列位置可区分；缺了它们，拼接后的 token 会丢失空间身份。
+设两条视觉流：细粒度 $\mathrm{patch}=4$ 得 64 个 token，粗粒度 $\mathrm{patch}=8$ 得 16 个 token。直接拼接会出现“尺度不同、网格不同”的问题，因此每个 token 先加自己的 2D 位置编码 $\varphi(h,w)$ 与层级 embedding $e_l$：$X=[F_{\mathrm{fine}}+\varphi_{\mathrm{fine}}+e_0;\ F_{\mathrm{coarse}}+\varphi_{\mathrm{coarse}}+e_1]\in\mathbb{R}^{80\times d}$。$e_l$ 让模型知道 token 来自哪一种尺度，$\varphi$ 让不同网格的行列位置可区分；缺了它们，拼接后的 token 会丢失空间身份。
 
-SVA 用 8 个可学习 query Z∈R^{8×d} 从 80 个 token 中抽取信息：query 带 2D 位置（本课 4×2 网格），先归一化，再做交叉注意力 A=softmax(QK^T/√d)V，其中 Q=LN(Z+φ_q)、K=LN(X)、V=LN(X)，输出 Q+A；再接 FFN 残差，得到 8 个视觉摘要。本课实现的是标准多头注意力；官方 SVA 使用 deformable attention，会为每个 query 在图像平面采样若干参考点并学习偏移，以更少计算关注局部位置。query 数固定，因此无论输入多少尺度、多少 token，最终给 LLM 的视觉 token 都是固定 8 个。CV-Bench 一类视觉中心评测通过二/三维空间关系、深度和计数等任务，减少语言先验，检验视觉表征本身。
+SVA 用 8 个可学习 query $Z\in\mathbb{R}^{8\times d}$ 从 80 个 token 中抽取信息：query 带 2D 位置（本课 $4\times2$ 网格），先归一化，再做交叉注意力 $A=\mathrm{softmax}(QK^\top/\sqrt{d})V$，其中 $Q=\mathrm{LN}(Z+\varphi_q)$、$K=\mathrm{LN}(X)$、$V=\mathrm{LN}(X)$，输出 $Q+A$；再接 FFN 残差，得到 8 个视觉摘要。本课实现的是标准多头注意力；官方 SVA 使用 deformable attention，会为每个 query 在图像平面采样若干参考点并学习偏移，以更少计算关注局部位置。query 数固定，因此无论输入多少尺度、多少 token，最终给 LLM 的视觉 token 都是固定 8 个。CV-Bench 一类视觉中心评测通过二/三维空间关系、深度和计数等任务，减少语言先验，检验视觉表征本身。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-本课数据流：图像 (B,3,32,32) 同时进入 `fine`（patch=4）与 `coarse`（patch=8）两个 `PatchEncoder`，分别得 64 与 16 个 (B,64) token；分别加 `fine_pos`/`coarse_pos` 与 `level_embed[0/1]`；拼接成 (B,80,64)；`SpatialVisionAggregator` 用 query 位置与 8 个可学习 query 做交叉注意力，输出 (B,8,64)；对 8 个 query 取均值，LayerNorm 后 Linear(64→10)。参数量 50,506。官方 Cambrian-1 则连接多个强视觉编码器（不同分辨率与预训练信号），把多路特征按 SVA 方式融合后送入 LLM，并用大规模开放多模态数据训练。
+本课数据流：图像 $(B,3,32,32)$ 同时进入 `fine`（$\mathrm{patch}=4$）与 `coarse`（$\mathrm{patch}=8$）两个 `PatchEncoder`，分别得 64 与 16 个 $(B,64)$ token；分别加 `fine_pos`/`coarse_pos` 与 `level_embed[0/1]`；拼接成 $(B,80,64)$；`SpatialVisionAggregator` 用 query 位置与 8 个可学习 query 做交叉注意力，输出 $(B,8,64)$；对 8 个 query 取均值，LayerNorm 后 Linear(64→10)。参数量 50,506。官方 Cambrian-1 则连接多个强视觉编码器（不同分辨率与预训练信号），把多路特征按 SVA 方式融合后送入 LLM，并用大规模开放多模态数据训练。
 
 ## 5. 训练目标与推理流程
 

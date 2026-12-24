@@ -51,6 +51,7 @@ courses/<required|electives|case-library>/<类型目录>/<NN>-<slug>/
 - 面向有编程基础、数学/ML 需要边学边补的读者：符号先定义，张量形状写清楚，给出公式推导或直觉，不能只列名词。
 - 不编造论文里的具体数值，不把 toy 指标写成论文 SOTA；引用数字以本课 README/`impl/results.md` 为准。
 - 每篇正文至少 1200 个中文字符，建议 1500–2500；`lecture.md` 的内容会原样内嵌到课程 README 的“知识点与原理讲解”一节。
+- 数学公式必须写成 Markdown LaTeX：行内用 `$...$`，独立公式用单独成行的 `$$` 块；不要用 `p_i = exp(z_i) / Σ_j exp(z_j)` 这类纯文本/Unicode 拼写。`scripts/check_repo.py` 会检查 `$` 定界符是否配对。
 
 ## 代码要求
 

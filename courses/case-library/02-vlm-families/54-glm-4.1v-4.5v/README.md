@@ -31,25 +31,25 @@
 
 GLM-4.1V-Thinking 与 GLM-4.5V 关注可扩展强化学习下的多模态推理与通用性。RLCS（Reinforcement Learning with Curriculum Sampling）把任务按难度排序，先用容易的任务建立策略，再逐步加入更难的类别，缓解一开始奖励稀疏、梯度方差大的问题。README 要能回答：GLM-4.1V-Thinking 与 4.5V 的定位差异；课程式 RL 如何安排难度；多模态 reward 如何设计、会不会只奖励格式而非内容；GUI Agent、grounding、OCR 如何统一；reasoning 质量与延迟如何权衡。
 
-机制实验用 CIFAR 小策略网络实现教学版：监督 warmup → 用类别平均 loss 排难度 → 分 4 个 curriculum stage 逐步开放类别 → 每步采 G=4 个动作做策略梯度并加 KL。
+机制实验用 CIFAR 小策略网络实现教学版：监督 warmup $\to$ 用类别平均 loss 排难度 $\to$ 分 4 个 curriculum stage 逐步开放类别 $\to$ 每步采 $G=4$ 个动作做策略梯度并加 KL。
 
 ## 2. 前置知识
 
-策略梯度/REINFORCE、组采样与 advantage 归一化；KL 散度、参考模型；熵；课程学习；交叉熵与类别平均 loss；scatter_add_、采样与 mask；多模态任务（OCR、grounding、GUI Agent）的基本含义。前置定义：策略 π_θ(a|x)；reward r；损失 L=-Σ A·log π；KL(π||π_ref)；课程学习是在训练过程中改变样本难度分布，而不是改模型结构。
+策略梯度/REINFORCE、组采样与 advantage 归一化；KL 散度、参考模型；熵；课程学习；交叉熵与类别平均 loss；scatter_add_、采样与 mask；多模态任务（OCR、grounding、GUI Agent）的基本含义。前置定义：策略 $\pi_\theta(a\mid x)$；reward $r$；损失 $L=-\sum A\cdot\log\pi$；$\mathrm{KL}(\pi\,\|\,\pi_{\mathrm{ref}})$；课程学习是在训练过程中改变样本难度分布，而不是改模型结构。
 
 ## 3. 核心概念与公式
 
-类别难度：对每个类 c，d_c=(1/n_c)Σ_{i:y_i=c} CE(f_θ(x_i),y_i)，也就是监督模型在每类上的平均 loss；loss 越低越“容易”。按 d_c 升序得到课程顺序，本课顺序是 automobile, dog, ship, truck, airplane, frog, bird, deer, horse, cat。每个阶段活跃类别数依次为 4、6、8、10，每个 50 步。
+类别难度：对每个类 $c$，$d_c=\frac{1}{n_c}\sum_{i:y_i=c} \mathrm{CE}(f_\theta(x_i),y_i)$，也就是监督模型在每类上的平均 loss；loss 越低越“容易”。按 $d_c$ 升序得到课程顺序，本课顺序是 automobile, dog, ship, truck, airplane, frog, bird, deer, horse, cat。每个阶段活跃类别数依次为 4、6、8、10，每个 50 步。
 
-课程采样：stage s 只在 A_s 类内采样 (x,y)，用 sample_active 过滤（torch.isin）后放回抽样；注意评估仍在全部 10 类上做，所以早期阶段准确率会“掉”，因为模型还没学所有类。策略梯度仍用组归一化：G=4 个采样动作，r_g=1[a_g=y]，A_g=(r_g-μ)/σ，L_pg=-(1/(BG))Σ A_g log π(a_g|x)，加 entropy 0.01；KL 系数 0.1 拉向 warmup 参考模型。
+课程采样：stage $s$ 只在 $A_s$ 类内采样 $(x,y)$，用 sample_active 过滤（torch.isin）后放回抽样；注意评估仍在全部 10 类上做，所以早期阶段准确率会“掉”，因为模型还没学所有类。策略梯度仍用组归一化：$G=4$ 个采样动作，$r_g=\mathbf{1}[a_g=y]$，$A_g=(r_g-\mu)/\sigma$，$L_{\mathrm{pg}}=-\frac{1}{BG}\sum A_g\log\pi(a_g\mid x)$，加 entropy 0.01；KL 系数 0.1 拉向 warmup 参考模型。
 
 reward 设计：本课 reward 只有“答案是否正确”的 0/1，简单但忽略了格式、推理步骤和部分正确；真实多模态 RL 常用多任务验证器/奖励模型，对不同任务分别判定，还要防止模型靠固定格式、套话或表面模式骗取奖励。判断 reward 好坏的标准是“与真实任务目标一致、难以被投机、方差可接受”。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-PolicyNet 与 53 课相同结构：卷积 + BN/ReLU + GAP + Linear(D,10)，57,162 参数。`run.py`：先 5 个 epoch 监督 warmup（手动分批，batch 64，AdamW lr=2e-3）；用 class_mean_loss 计算每类平均 loss 并用 argsort 得到课程顺序；deepcopy 冻结 reference；RL 阶段 4 个 stage，每 stage 50 步，每步 sample_active 取 batch 32，前向得 logits (B,10)，grpo_loss 得策略损失与平均 reward，再算 KL，总损失 backward；每个 stage 结束打印 reward 与全测试集准确率。
+PolicyNet 与 53 课相同结构：卷积 + BN/ReLU + GAP + $\mathrm{Linear}(D,10)$，57,162 参数。`run.py`：先 5 个 epoch 监督 warmup（手动分批，batch 64，AdamW lr=2e-3）；用 class_mean_loss 计算每类平均 loss 并用 argsort 得到课程顺序；deepcopy 冻结 reference；RL 阶段 4 个 stage，每 stage 50 步，每步 sample_active 取 batch 32，前向得 logits $(B,10)$，grpo_loss 得策略损失与平均 reward，再算 KL，总损失 backward；每个 stage 结束打印 reward 与全测试集准确率。
 
-数据形状：图像 (B,3,32,32)→logits (B,10)；group 采样展开为 (G,B)；KL 项为标量。真实 GLM 的多模态 RL 需要一个能处理多种任务的 reward/verifier 系统（课程材料提到 glmv_reward）；GUI/grounding/OCR 的答案格式、坐标与文本判定各不相同，需要统一接口与任务权重。
+数据形状：图像 $(B,3,32,32)$ $\to$ logits $(B,10)$；group 采样展开为 $(G,B)$；KL 项为标量。真实 GLM 的多模态 RL 需要一个能处理多种任务的 reward/verifier 系统（课程材料提到 glmv_reward）；GUI/grounding/OCR 的答案格式、坐标与文本判定各不相同，需要统一接口与任务权重。
 
 ## 5. 训练目标与推理流程
 
@@ -73,7 +73,7 @@ supervised warmup 5 epochs 后 test_acc=0.3379。课程顺序与类别平均 los
 
 函数对应：PolicyNet 输出 logits；grpo_loss 做组归一化策略梯度与熵；class_mean_loss 用训练集交叉熵估计类别难度；sample_active 只从当前课程活跃类采样；evaluate 在完整测试集上算准确率。`run.py` 串联 warmup、排序、四个 stage、KL 正则与评估。
 
-结果（本地 results.md）：params=57,162；warmup 后 0.3379；RLCS 最终 0.3789；四个 stage 的 reward 依次是 0.4219、0.5234、0.3984、0.2734；test_acc 依次 0.2461、0.3379、0.3594、0.3789。可做消融：把阶段类别数改成 2→4→6→8→10 或直接全 10 类；按随机顺序而非 loss 排序；去掉 KL；加大 group_size；观察课程是否仍带来收益。
+结果（本地 results.md）：params=57,162；warmup 后 0.3379；RLCS 最终 0.3789；四个 stage 的 reward 依次是 0.4219、0.5234、0.3984、0.2734；test_acc 依次 0.2461、0.3379、0.3594、0.3789。可做消融：把阶段类别数改成 $2\to4\to6\to8\to10$ 或直接全 10 类；按随机顺序而非 loss 排序；去掉 KL；加大 group_size；观察课程是否仍带来收益。
 
 ## 8. 自测与论文阅读提示
 

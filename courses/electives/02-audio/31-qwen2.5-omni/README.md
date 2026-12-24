@@ -35,41 +35,43 @@ Qwen2.5-Omni 是面向文本、图像、音频和视频的全模态模型，并�
 
 ## 2. 前置知识
 
-需要 RoPE（旋转位置编码）：对 Q/K 的维度成对旋转，角度由位置和频率决定，使注意力分数依赖相对位置；需要 Transformer 的 Q/K/V、缩放点积注意力、多头和 LayerNorm；需要理解 M-RoPE 给图像 token 的 (height,width) 位置。还要知道多模态 token 的基本流程：图像/音频 encoder 输出帧级特征，projector/线性层映射到语言模型维度，文本 token embedding 与多模态 token 拼成一条序列。音频和视频有各自的帧率与 token 数，时间对齐是指不同模态中“同一时刻”的 token 有一致的 time 索引。
+需要 RoPE（旋转位置编码）：对 $Q/K$ 的维度成对旋转，角度由位置和频率决定，使注意力分数依赖相对位置；需要 Transformer 的 $Q/K/V$、缩放点积注意力、多头和 LayerNorm；需要理解 M-RoPE 给图像 token 的 (height,width) 位置。还要知道多模态 token 的基本流程：图像/音频 encoder 输出帧级特征，projector/线性层映射到语言模型维度，文本 token embedding 与多模态 token 拼成一条序列。音频和视频有各自的帧率与 token 数，时间对齐是指不同模态中“同一时刻”的 token 有一致的 time 索引。
 
 ## 3. 核心概念与公式
 
-RoPE 把 head 维度上的向量两两配对，对位置 pos 的一对分量 (x1,x2) 施加旋转：
+RoPE 把 head 维度上的向量两两配对，对位置 $\mathrm{pos}$ 的一对分量 $(x_1,x_2)$ 施加旋转：
 
-(x1',x2') = (x1 cosθ - x2 sinθ, x1 sinθ + x2 cosθ)，θ = pos·ω_i，
+$$
+(x_1',x_2')=(x_1\cos\theta-x_2\sin\theta,\;x_1\sin\theta+x_2\cos\theta),\quad \theta=\mathrm{pos}\cdot\omega_i,
+$$
 
-其中 ω_i 是第 i 对分量的频率。TMRoPE 允许一个 token 的位置是三元组 (t,h,w)：head_dim=16 时取 n_axes=(4,2,2)，即 4 个频率对用 time 坐标、2 个用 height、2 个用 width；`axis_index` 按维度选出对应坐标，pos = positions[..., axis_index]，角度=pos·freq。然后对 Q 和 K 各自旋转，V 不变；注意力分数仍按 QK^T/√D 计算。由于注意力只依赖旋转后的内积，位置关系被编码进 Q/K 交互中。M-RoPE 已经用 (h,w) 编码图像 token 的二维位置；TMRoPE 再加时间轴，才能把音频、视频帧和文本放到同一条时间线上。
+其中 $\omega_i$ 是第 $i$ 对分量的频率。TMRoPE 允许一个 token 的位置是三元组 $(t,h,w)$：$\mathrm{head\_dim}=16$ 时取 $n_{\mathrm{axes}}=(4,2,2)$，即 4 个频率对用 time 坐标、2 个用 height、2 个用 width；`axis_index` 按维度选出对应坐标，pos = positions[..., axis_index]，角度$=\mathrm{pos}\cdot\mathrm{freq}$。然后对 $Q$ 和 $K$ 各自旋转，$V$ 不变；注意力分数仍按 $QK^\top/\sqrt{D}$ 计算。由于注意力只依赖旋转后的内积，位置关系被编码进 $Q/K$ 交互中。M-RoPE 已经用 $(h,w)$ 编码图像 token 的二维位置；TMRoPE 再加时间轴，才能把音频、视频帧和文本放到同一条时间线上。
 
-本课的位置分配是：文本 prompt 有 13 个 token，位置 t=0..12，h=w=0；4 个伪视频帧，帧 f 的时间 t=13+f，每个视频帧有 4×4=16 个 patch，位置为 (t,h,w)，h,w∈{0..3}；每个音频帧 1 个 token，位置 (t,0,0)。序列按时间交错：
+本课的位置分配是：文本 prompt 有 13 个 token，位置 $t=0,\dots,12$，$h=w=0$；4 个伪视频帧，帧 $f$ 的时间 $t=13+f$，每个视频帧有 $4\times4=16$ 个 patch，位置为 $(t,h,w)$，$h,w\in\{0,\dots,3\}$；每个音频帧 1 个 token，位置 $(t,0,0)$。序列按时间交错：
 
 [13 个文本 token] + [audio_0, video_0 的 16 个 token] + ... + [audio_3, video_3 的 16 个 token]，
 
-总长 13+4×(1+16)=81。检查结果是 time_range=(0,16)、time_values=17、monotonic=True、audio_video_aligned=True：文本和每个帧时间非递减，音频帧 f 与视频帧 f 的 token 共享同一 t。注意音频 token 是“一帧一个 token”，视频是“一帧 16 个 token”，所以扫描序列时同一时间可能有连续 17 个 token，但它们的 t 相同；这属于对齐而非违反单调性。
+总长 $13+4\times(1+16)=81$。检查结果是 time_range=(0,16)、time_values=17、monotonic=True、audio_video_aligned=True：文本和每个帧时间非递减，音频帧 $f$ 与视频帧 $f$ 的 token 共享同一 $t$。注意音频 token 是“一帧一个 token”，视频是“一帧 16 个 token”，所以扫描序列时同一时间可能有连续 17 个 token，但它们的 $t$ 相同；这属于对齐而非违反单调性。
 
 官方系统的 Thinker 负责多模态理解：视觉/音频编码器把输入变成 token，和文本一起送入 Transformer，生成文本和内部表示；Talker 以 Thinker 的输出/表示为条件，生成语音 token（离散语音单元），再由声码器还原波形，支持流式输出。这样 LLM 推理和语音生成可以解耦，语音侧可以逐步生成，降低等待时间。音频编码器和视觉编码器的特征要经过投影/对齐进入共享维度，并通过训练让它们和文本空间兼容；官方模型还要处理时间戳、不同采样率、音频与视频帧率的差异。流式语音要求 token 级延迟控制：输入分块、缓存、增量解码，以及文本 token 到语音 token 的时间对齐，不能等整句文本完成再整体合成。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-本课 `TMRoPE` 先注册频率和 axis_index：head_dim=16 时 frequency 有 8 个，axis_index 为 4 个 0（time）、2 个 1（height）、2 个 2（width）；`apply(x, positions)` 中 x 形状 (B,H,S,D)，positions 形状 (B,S,3)，取 pos (B,S,D/2)，算角和 cos/sin，把 x 前一半与后一半配对旋转，返回 (B,H,S,D)。`RoPEBlock` 是 pre-norm 的 QKV 投影、TMRoPE、缩放点积注意力、输出投影和 FFN，附残差。`MiniQwen25Omni` 的 `frame_encoder` 是 8×8 卷积，每帧 32×32→4×4=16 个视觉 token；`audio_encoder` 把 16 维伪音频线性编码到 D；`modality_embedding` 区分 text/audio/video 三种类型；文本用 `text_embedding`；按时间交错后过两个 `RoPEBlock`，均值池化后接 10 类线性头。结果中 `TMRoPE prompt_tokens=13 frames=4 audio_tokens=4 video_tokens=64 seq_len=81`，与上面公式一致；`patch_grid=4x4`。官方 Qwen2.5-Omni 则是 Thinker（多模态理解 + 文本生成）和 Talker（语音 token 生成）两个模块，训练数据覆盖图像/视频/音频/文本、音频指令和全模态对话；本课没有实现 Thinker/Talker、真实音频、语音生成和流式调度。
+本课 `TMRoPE` 先注册频率和 $\mathrm{axis\_index}$：$\mathrm{head\_dim}=16$ 时 frequency 有 8 个，$\mathrm{axis\_index}$ 为 4 个 0（time）、2 个 1（height）、2 个 2（width）；`apply(x, positions)` 中 $x$ 形状 $(B,H,S,D)$，$\mathrm{positions}$ 形状 $(B,S,3)$，取 $\mathrm{pos}$ $(B,S,D/2)$，算角和 $\cos/\sin$，把 $x$ 前一半与后一半配对旋转，返回 $(B,H,S,D)$。`RoPEBlock` 是 pre-norm 的 QKV 投影、TMRoPE、缩放点积注意力、输出投影和 FFN，附残差。`MiniQwen25Omni` 的 `frame_encoder` 是 $8\times8$ 卷积，每帧 $32\times32\to4\times4=16$ 个视觉 token；`audio_encoder` 把 16 维伪音频线性编码到 $D$；`modality_embedding` 区分 text/audio/video 三种类型；文本用 `text_embedding`；按时间交错后过两个 `RoPEBlock`，均值池化后接 10 类线性头。结果中 `TMRoPE prompt_tokens=13 frames=4 audio_tokens=4 video_tokens=64 seq_len=81`，与上面公式一致；`patch_grid=4x4`。官方 Qwen2.5-Omni 则是 Thinker（多模态理解 + 文本生成）和 Talker（语音 token 生成）两个模块，训练数据覆盖图像/视频/音频/文本、音频指令和全模态对话；本课没有实现 Thinker/Talker、真实音频、语音生成和流式调度。
 
 ## 5. 训练目标与推理流程
 
-本课训练是 CIFAR 派生三模态分类：伪视频为每张图滚移 4 次得到的 4 帧，伪音频为每帧 4×4 灰度自适应平均池化得到的 16 维特征（不是真实音频）；8 个 epoch、batch=64、AdamW lr=2e-3，最终 `test_acc=0.3633`，参数 86,154。结果 `time_range=(0,16)`、`time_values=17`、`monotonic=True`、`audio_video_aligned=True`。这个实验验证的是位置语义和模态交错，分类准确率不代表 Qwen2.5-Omni 的真实能力。
+本课训练是 CIFAR 派生三模态分类：伪视频为每张图滚移 4 次得到的 4 帧，伪音频为每帧 $4\times4$ 灰度自适应平均池化得到的 16 维特征（不是真实音频）；8 个 epoch、batch=64、AdamW lr=2e-3，最终 `test_acc=0.3633`，参数 86,154。结果 `time_range=(0,16)`、`time_values=17`、`monotonic=True`、`audio_video_aligned=True`。这个实验验证的是位置语义和模态交错，分类准确率不代表 Qwen2.5-Omni 的真实能力。
 
 官方推理包含：多模态 encoder 编码输入并加上 TMRoPE 位置；Thinker 自回归生成文本，可配合 KV/cache；Talker 生成语音 token，可能按文本块流式进行；声码器把语音 token 转成波形。流式输入时音频/视频通常分块编码，位置坐标要随块连续；Time 轴必须与原始时间而非 token 序号完全一致，否则跨模态对齐会被破坏。
 
 ## 6. 关键设计取舍与常见误区
 
-第一，TMRoPE 不是简单把三个位置“相加”，而是用不同的位置坐标去驱动同一组频率对，再对 Q/K 做旋转；轴分配（4 个 time、2 个 height、2 个 width）是设计选择，影响各轴分辨率和相对位置表达。第二，音频和视频帧共享时间 t，是因为它们描述同一物理时刻；如果音频帧率与视频帧率不同，需要插值/对齐或在 token 序列中细化时间单位。第三，文本 token 的 t 是位置索引，视频 patch 的 t 与 h/w 组合出时空位置；同一个 t 内的多个 token（如 16 个 patch）不是同时发生的不同事件，而是同一帧的空间分解。第四，流式 vs 离线：离线的双向注意力可以看完整输入，流式需要分块和因果/缓存，延迟、吞吐与上下文长度要权衡；语音输出还要考虑首包延迟、语音 token 长度、语速和韵律。第五，Thinker/Talker 解耦的收益是文本推理和语音生成可以分别优化、并行；代价是两者之间需要表示/时间对齐，系统复杂度高。第六，不能把“Omni”理解为任意模态都能生成：本课/官方能力边界应以 README 和论文为准，理解与生成的每个模态要分别确认。第七，位置检查不能只看 shape：`monotonic=True` 和 `audio_video_aligned=True` 才是时间语义的核心验证；如果 t 从 0 到 16 但不单调，或音频/视频 t 不一致，注意力会失去时间对齐。第八，本课的伪音频由图像灰度池化而来、伪视频由平移生成，模型和训练都是 toy，不能据此评价官方 Qwen2.5-Omni 的语音、视频或对话性能。
+第一，TMRoPE 不是简单把三个位置“相加”，而是用不同的位置坐标去驱动同一组频率对，再对 $Q/K$ 做旋转；轴分配（4 个 time、2 个 height、2 个 width）是设计选择，影响各轴分辨率和相对位置表达。第二，音频和视频帧共享时间 $t$，是因为它们描述同一物理时刻；如果音频帧率与视频帧率不同，需要插值/对齐或在 token 序列中细化时间单位。第三，文本 token 的 $t$ 是位置索引，视频 patch 的 $t$ 与 $h/w$ 组合出时空位置；同一个 $t$ 内的多个 token（如 16 个 patch）不是同时发生的不同事件，而是同一帧的空间分解。第四，流式 vs 离线：离线的双向注意力可以看完整输入，流式需要分块和因果/缓存，延迟、吞吐与上下文长度要权衡；语音输出还要考虑首包延迟、语音 token 长度、语速和韵律。第五，Thinker/Talker 解耦的收益是文本推理和语音生成可以分别优化、并行；代价是两者之间需要表示/时间对齐，系统复杂度高。第六，不能把“Omni”理解为任意模态都能生成：本课/官方能力边界应以 README 和论文为准，理解与生成的每个模态要分别确认。第七，位置检查不能只看 shape：`monotonic=True` 和 `audio_video_aligned=True` 才是时间语义的核心验证；如果 $t$ 从 0 到 16 但不单调，或音频/视频 $t$ 不一致，注意力会失去时间对齐。第八，本课的伪音频由图像灰度池化而来、伪视频由平移生成，模型和训练都是 toy，不能据此评价官方 Qwen2.5-Omni 的语音、视频或对话性能。
 
 ## 7. 与本课机制实验的对应
 
-`TMRoPE` 实现时间/高/宽三轴 RoPE；`RoPEBlock` 把 RoPE 注入 Q/K；`MiniQwen25Omni` 实现 frame encoder、audio encoder、modality embedding、交错拼接和分类头。`impl/results.md` 的核对点：序列 `seq_len=81`，时间 `time_range=(0,16)`、`time_values=17`，`monotonic=True`、`audio_video_aligned=True`、`patch_grid=4x4`；模型 86,154 参数；8 个 epoch 后 `test_acc=0.3633`。这些验证了：文本 13 + 4×(1 音频 + 16 视频)=81；时间坐标在整条序列非递减；音频帧 f 与视频帧 f 的 16 个 patch 共享同一个时间坐标；3D RoPE 的频率轴分配是 4t+2h+2w。与官方实现的差异见 `impl/README.md`：本课没有真实音频、没有 Thinker/Talker、没有语音生成和流式调度，伪音频来自图像灰度池化、伪视频来自位移；主要验证对象是 TMRoPE 的位置语义，而不是官方模型的生成质量。
+`TMRoPE` 实现时间/高/宽三轴 RoPE；`RoPEBlock` 把 RoPE 注入 Q/K；`MiniQwen25Omni` 实现 frame encoder、audio encoder、modality embedding、交错拼接和分类头。`impl/results.md` 的核对点：序列 `seq_len=81`，时间 `time_range=(0,16)`、`time_values=17`，`monotonic=True`、`audio_video_aligned=True`、`patch_grid=4x4`；模型 86,154 参数；8 个 epoch 后 `test_acc=0.3633`。这些验证了：文本 13 + 4$\times$(1 音频 + 16 视频)=81；时间坐标在整条序列非递减；音频帧 $f$ 与视频帧 $f$ 的 16 个 patch 共享同一个时间坐标；3D RoPE 的频率轴分配是 $4t+2h+2w$。与官方实现的差异见 `impl/README.md`：本课没有真实音频、没有 Thinker/Talker、没有语音生成和流式调度，伪音频来自图像灰度池化、伪视频来自位移；主要验证对象是 TMRoPE 的位置语义，而不是官方模型的生成质量。
 
 ## 8. 自测与论文阅读提示
 

@@ -14,21 +14,25 @@
 
 ## 3. 核心概念与公式
 
-相机：像素坐标经内参归一化后得到相机坐标方向 d_cam，经 c2w 旋转到世界坐标 d_w=R·d_cam，射线为 x(t)=o+t d。NeRF 定义 F_Θ(x,d)=(σ,c)，σ 是体积密度，c 是视图相关颜色；位置编码 γ(x)=[x, sin(2^k x), cos(2^k x)]（k=0..L-1），方向同理。沿射线采样 t_1<...<t_N，δ_i=t_{i+1}-t_i。体积渲染为：
+相机：像素坐标经内参归一化后得到相机坐标方向 $d_{\text{cam}}$，经 c2w 旋转到世界坐标 $d_w=R\cdot d_{\text{cam}}$，射线为 $x(t)=o+t d$。NeRF 定义 $F_\Theta(x,d)=(\sigma,c)$，$\sigma$ 是体积密度，$c$ 是视图相关颜色；位置编码 $\gamma(x)=[x,\sin(2^k x),\cos(2^k x)]$（$k=0,\dots,L-1$），方向同理。沿射线采样 $t_1<\cdots<t_N$，$\delta_i=t_{i+1}-t_i$。体积渲染为：
 
-α_i=1-exp(-σ_i δ_i)，T_i=Π_{j<i}(1-α_j)，w_i=T_i α_i，
+$$
+\alpha_i=1-\exp(-\sigma_i\delta_i),\qquad T_i=\prod_{j<i}(1-\alpha_j),\qquad w_i=T_i\alpha_i
+$$
 
-C=Σ_i w_i c_i，深度=Σ_i w_i t_i。
+$$
+C=\sum_i w_i c_i,\qquad \text{深度}=\sum_i w_i t_i
+$$
 
 训练时最小化渲染颜色与真值的 MSE。分层/重要性采样先用粗网络定位密度，再在重要区间加密，减少浪费。
 
-点云：点集无序，PointNet 对每点过共享 MLP h，再对点维做 max/mean 池化，f({p_i})=γ(pool_i h(p_i))，因此置换不变。3DGS 用显式 3D 高斯（位置、协方差、不透明度、球谐颜色）并通过可微光栅化渲染，比 NeRF 的逐点 MLP 查询快，但显式存储更大、初始化更敏感。3D-LLM 通常把 3D 场景/点特征与位置编码转成 token，通过投影器送入 LLM。
+点云：点集无序，PointNet 对每点过共享 MLP $h$，再对点维做 max/mean 池化，$f(\{p_i\})=\gamma(\mathrm{pool}_i\,h(p_i))$，因此置换不变。3DGS 用显式 3D 高斯（位置、协方差、不透明度、球谐颜色）并通过可微光栅化渲染，比 NeRF 的逐点 MLP 查询快，但显式存储更大、初始化更敏感。3D-LLM 通常把 3D 场景/点特征与位置编码转成 token，通过投影器送入 LLM。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-look_at 返回 4×4 的 c2w，列依次为 right、down、forward 和相机中心；get_rays 把像素方向旋转到世界坐标并单位化，输出 rays_o、rays_d（本课 16×16、6 视角时共 1536 条）。解析球体给每条射线返回颜色与命中 mask，作为监督。NeRF 中位置编码维数为 3+6L；本课 pos_levels=6、dir_levels=4，主干为 Linear-ReLU-Linear-ReLU，密度头用 softplus，颜色头拼接方向编码后 sigmoid 输出 RGB。sample_along_rays 生成 (B,N,3) 采样点，volume_render 输出颜色 (B,3)、权重、深度。render_view 还原为 (16,16,3)。
+look_at 返回 $4\times4$ 的 c2w，列依次为 right、down、forward 和相机中心；get_rays 把像素方向旋转到世界坐标并单位化，输出 rays_o、rays_d（本课 $16\times16$、6 视角时共 1536 条）。解析球体给每条射线返回颜色与命中 mask，作为监督。NeRF 中位置编码维数为 $3+6L$；本课 pos_levels=6、dir_levels=4，主干为 Linear-ReLU-Linear-ReLU，密度头用 softplus，颜色头拼接方向编码后 sigmoid 输出 RGB。sample_along_rays 生成 $(B,N,3)$ 采样点，volume_render 输出颜色 $(B,3)$、权重、深度。render_view 还原为 $(16,16,3)$。
 
-点云部分：make_point_clouds 生成球面/立方体表面点，形状 (N,64,3)；PointNetEncoder 输出 (B,H)，PointNetClassifier 接二分类头；FlattenClassifier 直接展平，依赖固定点顺序。
+点云部分：make_point_clouds 生成球面/立方体表面点，形状 $(N,64,3)$；PointNetEncoder 输出 $(B,H)$，PointNetClassifier 接二分类头；FlattenClassifier 直接展平，依赖固定点顺序。
 
 ## 5. 训练目标与推理流程
 
@@ -36,11 +40,11 @@ NeRF 在合成解析场景上做 MSE，batch=512、200 步、Adam lr=5e-4、n_sa
 
 ## 6. 关键设计取舍与常见误区
 
-NeRF 隐式、连续、显存占用可忽略，但每条射线都要 query MLP，渲染慢、每个场景要重训；3DGS 显式、渲染快，但存储与工程复杂度高；点云稀疏、无序、易受遮挡和密度影响；体素规则但立方级内存；mesh 需要拓扑与纹理。位置编码提高高频表达能力，但频率与场景尺度要匹配，过高会引入噪声/混叠；只截断位置编码或只用方向会有不同影响。视图依赖颜色有助于高光，但可能把视角偏差学进几何。常见误区：相机坐标系与 OpenGL/COLMAP 的轴定义混淆；射线方向不归一化导致 δ 尺度错误；α/T 的下标错位；认为“NeRF 就是 3DGS”；只在 6 个视角上比较 PSNR；忽略数据集尺度、坐标归一化和相机位姿误差；3D-LLM 的 token 数可能爆炸，需要采样或压缩。
+NeRF 隐式、连续、显存占用可忽略，但每条射线都要 query MLP，渲染慢、每个场景要重训；3DGS 显式、渲染快，但存储与工程复杂度高；点云稀疏、无序、易受遮挡和密度影响；体素规则但立方级内存；mesh 需要拓扑与纹理。位置编码提高高频表达能力，但频率与场景尺度要匹配，过高会引入噪声/混叠；只截断位置编码或只用方向会有不同影响。视图依赖颜色有助于高光，但可能把视角偏差学进几何。常见误区：相机坐标系与 OpenGL/COLMAP 的轴定义混淆；射线方向不归一化导致 $\delta$ 尺度错误；$\alpha/T$ 的下标错位；认为“NeRF 就是 3DGS”；只在 6 个视角上比较 PSNR；忽略数据集尺度、坐标归一化和相机位姿误差；3D-LLM 的 token 数可能爆炸，需要采样或压缩。
 
 ## 7. 与本课机制实验的对应
 
-core.py 提供 look_at、get_rays、sphere_scene、positional_encoding、NeRF、sample_along_rays、volume_render、render_rays、make_camera_views、train_nerf、render_view、make_point_clouds、PointNetEncoder、PointNetClassifier、FlattenClassifier、train_point_classifier、point_accuracy、permute_point_clouds、permutation_error。run.py 打印 rays=(1536,3)、samples=48、nerf params=10,884、render shape=(16,16,3)，并比较 max/mean/flatten 的准确率与置换误差。可做的消融：去掉位置编码；去掉方向编码；关掉抖动；减少或增加采样数；换球体场景与真值颜色；把池化换成 sum。
+core.py 提供 look_at、get_rays、sphere_scene、positional_encoding、NeRF、sample_along_rays、volume_render、render_rays、make_camera_views、train_nerf、render_view、make_point_clouds、PointNetEncoder、PointNetClassifier、FlattenClassifier、train_point_classifier、point_accuracy、permute_point_clouds、permutation_error。run.py 打印 rays=$(1536,3)$、samples=48、nerf params=10,884、render shape=$(16,16,3)$，并比较 max/mean/flatten 的准确率与置换误差。可做的消融：去掉位置编码；去掉方向编码；关掉抖动；减少或增加采样数；换球体场景与真值颜色；把池化换成 sum。
 
 ## 8. 自测与论文阅读提示
 

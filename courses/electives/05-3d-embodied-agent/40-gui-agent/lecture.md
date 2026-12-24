@@ -10,27 +10,27 @@ GUI Agent 的输入是屏幕截图和自然语言指令，输出是点击、输�
 - 屏幕坐标与分辨率、DPI 缩放。
 - IoU 与点落框命中；归一化坐标。
 - VLM 输入预处理：resize/pad 会改变坐标。
-- Agent 循环：observation→action→feedback；评测指标与安全。
+- Agent 循环：$\text{observation}\to\text{action}\to\text{feedback}$；评测指标与安全。
 
 ## 3. 核心概念与公式
 
-坐标：像素点 (x,y) 归一化为 (x/W,y/H)；bbox xyxy 归一化时逐边除以宽高；反归一时再乘回。点击评测用 point-in-bbox 判断预测点是否落在目标框内（边界算命中）；连续误差用像素欧氏距离。框指标：IoU=|A∩B|/|A∪B|，IoC=|A∩B|/min(|A|,|B|)。当目标框很小而预测框偏大时，IoU 会低，IoC 更能反映“小目标是否被覆盖”。
+坐标：像素点 $(x,y)$ 归一化为 $(x/W,y/H)$；bbox xyxy 归一化时逐边除以宽高；反归一时再乘回。点击评测用 point-in-bbox 判断预测点是否落在目标框内（边界算命中）；连续误差用像素欧氏距离。框指标：$\mathrm{IoU}=\frac{|A\cap B|}{|A\cup B|}$，$\mathrm{IoC}=\frac{|A\cap B|}{\min(|A|,|B|)}$。当目标框很小而预测框偏大时，IoU 会低，IoC 更能反映“小目标是否被覆盖”。
 
 输出空间：
 
 - 绝对像素回归：直观，但对分辨率、窗口缩放敏感；
 - 归一化坐标回归：跨分辨率可用，模型需学会归一化；
-- 网格分类：把平面分成 G×G，输出 (G,G) 或 G² 类，最后取格中心；token 方便但分辨率受 G 限制；
+- 网格分类：把平面分成 $G\times G$，输出 $(G,G)$ 或 $G^2$ 类，最后取格中心；token 方便但分辨率受 $G$ 限制；
 - 元素选择：从 UI 树/候选框里选一个，最稳定但依赖可访问性树或检测器；
 - 动作 token 序列化：如 `<|click|>` `<|x_k|>` `<|y_k|>`，把坐标离散成词表 token。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-make_gui_dataset 在 2×2 布局上放 4 个颜色不同的控件，指令是目标颜色 one-hot，标签是目标框/中心（归一化）。GroundingNet：三层 stride=2 卷积加 AdaptiveAvgPool2d(2) 得 128 维，拼接 instruction(4) 后经 MLP，连续头 sigmoid 输出 (B,2)，网格头输出 (B,G,G)。point_to_grid_label 把归一化点量化为 row*G+col；grid_to_point 取 argmax 的格中心。serialize_click 把 (x/W,y/H) 乘 num_bins 取整，生成 click/x/y 三个 token；parse_click_tokens 取 bin 中心再反归一化。run.py 演示 IoU=0.3913、IoC=0.5625、point_in_bbox=True。
+make_gui_dataset 在 $2\times2$ 布局上放 4 个颜色不同的控件，指令是目标颜色 one-hot，标签是目标框/中心（归一化）。GroundingNet：三层 $\text{stride}=2$ 卷积加 AdaptiveAvgPool2d(2) 得 128 维，拼接 $\text{instruction}(4)$ 后经 MLP，连续头 sigmoid 输出 $(B,2)$，网格头输出 $(B,G,G)$。point_to_grid_label 把归一化点量化为 $\text{row}\cdot G+\text{col}$；grid_to_point 取 argmax 的格中心。serialize_click 把 $(x/W,y/H)$ 乘 num_bins 取整，生成 click/x/y 三个 token；parse_click_tokens 取 bin 中心再反归一化。run.py 演示 IoU=0.3913、IoC=0.5625、point_in_bbox=True。
 
 ## 5. 训练目标与推理流程
 
-连续头用 MSE 拟合归一化中心；网格头用交叉熵拟合 G² 类；2000 步、batch=64、Adam lr=2e-3。评测 click_metrics 返回 point-in-bbox 命中率和到目标中心的像素误差（mean/median）。本课结果：continuous hit_rate=0.996、mean_px=1.26；grid_4 为 0.406、grid_8 为 0.941、grid_16 为 0.262（mean_px 12.34）。注意网格更细反而更差，这与固定训练预算、类别数 G² 增大、每类样本变少有关，不是“分辨率越高越好”；真实系统还要处理输入缩放、图标、无文本按钮和跨应用泛化。
+连续头用 MSE 拟合归一化中心；网格头用交叉熵拟合 $G^2$ 类；2000 步、batch=64、Adam lr=2e-3。评测 click_metrics 返回 point-in-bbox 命中率和到目标中心的像素误差（mean/median）。本课结果：continuous hit_rate=0.996、mean_px=1.26；grid_4 为 0.406、grid_8 为 0.941、grid_16 为 0.262（mean_px 12.34）。注意网格更细反而更差，这与固定训练预算、类别数 $G^2$ 增大、每类样本变少有关，不是“分辨率越高越好”；真实系统还要处理输入缩放、图标、无文本按钮和跨应用泛化。
 
 ## 6. 关键设计取舍与常见误区
 
@@ -38,7 +38,7 @@ make_gui_dataset 在 2×2 布局上放 4 个颜色不同的控件，指令是目
 
 ## 7. 与本课机制实验的对应
 
-core.py 提供 normalize_point/denormalize_point、normalize_box/denormalize_box、bbox_area/intersection、bbox_iou/bbox_ioc、point_in_bbox、serialize_click/parse_click_tokens、render_ui（PIL/torch 回退）、sample_ui_elements、make_gui_dataset、GroundingNet、point_to_grid_label/grid_to_point、predict_points、click_metrics。run.py 的 train_grounding 与四组配置对应 MSE vs CE、不同网格。可做消融：把图像 resize 到 16×16 再预测并反变换；加亮度/位置噪声；改网格 G；比较连续与网格；换 instruction 编码；记录命中率与像素误差，不只报 loss。
+core.py 提供 normalize_point/denormalize_point、normalize_box/denormalize_box、bbox_area/intersection、bbox_iou/bbox_ioc、point_in_bbox、serialize_click/parse_click_tokens、render_ui（PIL/torch 回退）、sample_ui_elements、make_gui_dataset、GroundingNet、point_to_grid_label/grid_to_point、predict_points、click_metrics。run.py 的 train_grounding 与四组配置对应 MSE vs CE、不同网格。可做消融：把图像 resize 到 $16\times16$ 再预测并反变换；加亮度/位置噪声；改网格 $G$；比较连续与网格；换 instruction 编码；记录命中率与像素误差，不只报 loss。
 
 ## 8. 自测与论文阅读提示
 

@@ -35,7 +35,7 @@ CLIP 确立了图像-文本对比学习范式，是零样本分类、跨模态�
 
 读这课前，先补齐下面几件事。
 
-- 向量与点积：两个向量 $\mathbf{a},\mathbf{b}$ 的点积 $\mathbf{a}^\cdot\mathbf{b}=\sum_k a_k b_k$，衡量方向上的接近程度。张量乘法写成 $U V^\top$，其中 $U\in\mathbb{R}^{B\times D}$、$V\in\mathbb{R}^{B\times D}$，结果为 $B\times B$ 的矩阵。
+- 向量与点积：两个向量 $\mathbf{a},\mathbf{b}$ 的点积 $\mathbf{a}\cdot\mathbf{b}=\sum_k a_k b_k$，衡量方向上的接近程度。张量乘法写成 $U V^\top$，其中 $U\in\mathbb{R}^{B\times D}$、$V\in\mathbb{R}^{B\times D}$，结果为 $B\times B$ 的矩阵。
 - L2 归一化：$\hat{\mathbf{u}}=\mathbf{u}/\|\mathbf{u}\|$。归一化后点积等于余弦相似度，取值范围固定在 $[-1,1]$。
 - softmax：把一行实数 $z_1,\dots,z_B$ 变成概率 $\mathrm{softmax}(z)_i=e^{z_i}/\sum_j e^{z_j}$。
 - 交叉熵：给概率 $p$ 和真实类别 $y$，损失为 $-\log p_y$。分类任务中只需对正确类别的概率取负对数。
@@ -50,7 +50,7 @@ $$
 \mathbf{v}_i=\frac{g(T_i)}{\|g(T_i)\|},\qquad i=1,\dots,B
 $$
 
-两者都是 $D$ 维单位向量。相似度矩阵为 $S=UV^\top\in\mathbb{R}^{B\times B}$，$S_{ij}=\mathbf{u}_i^\cdot\mathbf{v}_j$。引入可学习的尺度 $t$（代码里写作 `scale = exp(logit_scale)`），logits 为
+两者都是 $D$ 维单位向量。相似度矩阵为 $S=UV^\top\in\mathbb{R}^{B\times B}$，$S_{ij}=\mathbf{u}_i\cdot\mathbf{v}_j$。引入可学习的尺度 $t$（代码里写作 `scale = exp(logit_scale)`），logits 为
 
 $$
 \ell_{ij}=t\,S_{ij}

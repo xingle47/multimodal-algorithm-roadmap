@@ -37,3 +37,6 @@ courses/**/pytorch-paligemma/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local DSH diagnostics (not part of the course repository)
+.dsh-diag/

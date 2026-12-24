@@ -39,17 +39,19 @@ Qwen3-VL 是本课写作时 Qwen 系列最新的多模态模型家族，关键�
 
 需要理解 ViT 的层级特征：浅层保留边缘/纹理，深层语义更强；理解连接器（projector/MLP）如何把视觉特征映射到语言模型维度；理解 M-RoPE 的三轴位置编码（课程 46）和注意力复杂度。还要知道上下文窗口、KV cache、token 预算、自回归生成和思维链。MoE 部分需要知道“专家”与“路由”：每个 token 只激活部分专家，总参数量大但激活参数量小。
 
-本课实现把 LLM 换成分类头，因此重点是 DeepStack 的融合公式和形状：每层特征 (B,N,D)，各自投影后加深度 embedding，再求和、LayerNorm。读者应能读懂 `DeepStackFusion` 的 `projs`、`level_embed` 和 `norm`，以及 `MiniQwen3VL` 如何收集两层特征。
+本课实现把 LLM 换成分类头，因此重点是 DeepStack 的融合公式和形状：每层特征 $(B,N,D)$，各自投影后加深度 embedding，再求和、LayerNorm。读者应能读懂 `DeepStackFusion` 的 `projs`、`level_embed` 和 `norm`，以及 `MiniQwen3VL` 如何收集两层特征。
 
 ## 3. 核心概念与公式
 
-**DeepStack 融合。** 设第 l 层视觉特征为 F_l∈R^{N×D}，共有 L 层。DeepStack 对每层做线性投影 P_l，再加一个可学习的深度标记 e_l，然后融合：
+**DeepStack 融合。** 设第 $l$ 层视觉特征为 $F_l\in\mathbb{R}^{N\times D}$，共有 $L$ 层。DeepStack 对每层做线性投影 $P_l$，再加一个可学习的深度标记 $e_l$，然后融合：
 
-F_fused = LayerNorm( Σ_{l=1}^{L} (P_l(F_l) + e_l) )。
+$$
+F_{\text{fused}} = \mathrm{LayerNorm}\left(\sum_{l=1}^{L}(P_l(F_l)+e_l)\right)
+$$
 
-本课 L=2，F_1、F_2 都是 (B,64,64)，投影后仍为 (B,64,64)，e_l 是 (1,1,64) 的可学习向量，广播到每个 token。求和后 LayerNorm，再平均池化分类。这里的“深度标记”告诉模型这个特征来自浅层还是深层；没有它，不同层的特征混在一起，模型难以区分抽象层级。
+本课 $L=2$，$F_1$、$F_2$ 都是 $(B,64,64)$，投影后仍为 $(B,64,64)$，$e_l$ 是 $(1,1,64)$ 的可学习向量，广播到每个 token。求和后 LayerNorm，再平均池化分类。这里的“深度标记”告诉模型这个特征来自浅层还是深层；没有它，不同层的特征混在一起，模型难以区分抽象层级。
 
-**interleaved-MRoPE。** M-RoPE 把 head 维度切成 t/h/w 三段，每段用自己的坐标旋转；interleaved-MRoPE 则把 t/h/w 三个坐标按频率交错分配到 head 维度，使每个频段都同时包含时间、高度、宽度信息，而不是各占一段。这样能更充分地利用频率谱，对长视频的时间建模和图像的空间建模都更灵活。图像的时间坐标仍可取常数，视频的时间坐标随帧/时间戳变化；具体实现细节以技术报告为准。
+**interleaved-MRoPE。** M-RoPE 把 head 维度切成 $t/h/w$ 三段，每段用自己的坐标旋转；interleaved-MRoPE 则把 $t/h/w$ 三个坐标按频率交错分配到 head 维度，使每个频段都同时包含时间、高度、宽度信息，而不是各占一段。这样能更充分地利用频率谱，对长视频的时间建模和图像的空间建模都更灵活。图像的时间坐标仍可取常数，视频的时间坐标随帧/时间戳变化；具体实现细节以技术报告为准。
 
 **256K 上下文。** 上下文窗口是模型一次能处理的 token 总数。256K 意味着可以放入更多图像 token、视频帧或文档页，但注意力计算随序列长度增长，KV cache 也随长度增长。长上下文不是免费的：需要窗口注意力、token 合并、DeepStack、M-RoPE 等机制配合，还需要推理框架的显存管理。
 
@@ -61,17 +63,17 @@ F_fused = LayerNorm( Σ_{l=1}^{L} (P_l(F_l) + e_l) )。
 
 本课 `impl/core.py` 的数据流：
 
-（B,3,32,32）→ `PatchEmbed`（4×4 卷积）→（B,64,64）
+$(B,3,32,32)$ $\to$ `PatchEmbed`（$4\times4$ 卷积）$\to$ $(B,64,64)$
 
-→ 加可学习 `pos_embed`（1,64,64）→（B,64,64）
+$\to$ 加可学习 `pos_embed`$(1,64,64)$ $\to$ $(B,64,64)$
 
-→ `TransformerEncoderLayer` × 2：每层输出都收集到 `features` 列表
+$\to$ `TransformerEncoderLayer` $\times 2$：每层输出都收集到 `features` 列表
 
-→ `DeepStackFusion`：对每层做 `proj_i(feature_i) + level_embed_i`，求和后 LayerNorm →（B,64,64）
+$\to$ `DeepStackFusion`：对每层做 `proj_i(feature_i) + level_embed_i`，求和后 $\mathrm{LayerNorm}$ $\to$ $(B,64,64)$
 
-→ 对 64 个 token 求平均 →（B,64）→ LayerNorm → Linear(64,10)。
+$\to$ 对 64 个 token 求平均 $\to$ $(B,64)$ $\to$ $\mathrm{LayerNorm}$ $\to$ $\mathrm{Linear}(64,10)$。
 
-`PatchEmbed` 把 32×32 图像变成 8×8 网格、64 个 64 维 token。`DeepStackFusion` 用 `nn.ModuleList` 保存每层的线性投影，用 `level_embed` 保存深度标记，`forward` 中累加各层结果并归一化。`MiniQwen3VL` 的 `forward` 逐层前向，把每层输出 append 到 `features`，再调用融合、平均池化和分类头。
+`PatchEmbed` 把 $32\times32$ 图像变成 $8\times8$ 网格、64 个 64 维 token。`DeepStackFusion` 用 `nn.ModuleList` 保存每层的线性投影，用 `level_embed` 保存深度标记，`forward` 中累加各层结果并归一化。`MiniQwen3VL` 的 `forward` 逐层前向，把每层输出 append 到 `features`，再调用融合、平均池化和分类头。
 
 真实 Qwen3-VL 的 DeepStack 把 ViT 多个深度的特征经投影后注入 LLM 的不同层，而不是只把最后一层交给连接器；interleaved-MRoPE 在语言模型侧处理文本/图像/视频的位置；256K 上下文、thinking 模式和 dense/MoE 规格属于模型与推理配置。
 
@@ -87,7 +89,7 @@ F_fused = LayerNorm( Σ_{l=1}^{L} (P_l(F_l) + e_l) )。
 
 **DeepStack 不是模型集成。** 它不是训练多个模型再投票，而是把同一个 ViT 不同深度的特征投影、加深度标记后融合。浅层保留边缘/纹理，深层语义更强；融合让 LLM 同时使用不同抽象层级。层数不是越多越好：每多一层就多一次投影和注入，计算和显存上升，且浅层特征可能噪声更大。
 
-**interleaved-MRoPE 不是三维绝对位置编码。** 它仍然旋转 Q/K，使注意力依赖相对位置；区别在于 t/h/w 三个坐标在 head 维度上的分配方式。M-RoPE 分段、interleaved-MRoPE 交错，目标都是让时空位置进入注意力，但频率利用方式不同。不要把“交错”理解成“把三个坐标相加”。
+**interleaved-MRoPE 不是三维绝对位置编码。** 它仍然旋转 $Q/K$，使注意力依赖相对位置；区别在于 $t/h/w$ 三个坐标在 head 维度上的分配方式。M-RoPE 分段、interleaved-MRoPE 交错，目标都是让时空位置进入注意力，但频率利用方式不同。不要把“交错”理解成“把三个坐标相加”。
 
 **256K 不是免费容量。** 上下文越长，注意力、KV cache 和延迟越高；长视频还要抽帧，长文档还要分页/压缩。256K 的意义是“能放更多 token”，不是“所有 token 都同等重要”。实际系统仍要做 token 预算和检索/压缩。
 
@@ -109,7 +111,7 @@ F_fused = LayerNorm( Σ_{l=1}^{L} (P_l(F_l) + e_l) )。
 
 合上材料回答：1）interleaved-MRoPE 如何同时建模空间和时间位置？2）DeepStack 为什么要融合 ViT 的多层特征？3）256K 上下文窗口对图像/视频/文档有什么意义？4）instruct 和 thinking 模式分别适合什么任务？5）dense 和 MoE 版本如何选择？6）DeepStack 与模型集成、interleaved-MRoPE 与三维绝对位置编码的区别是什么？
 
-阅读 Qwen3-VL 技术报告（arXiv:2511.21631）时，先看整体架构和 interleaved-MRoPE，再看 DeepStack 的多层特征注入、256K 上下文、thinking 模式与 dense/MoE 规格，最后看多图、长文档、视频和推理评测。注意论文的模型规模、上下文长度和分数与本课 32×32、两层 ViT 的 toy 实验不是同一量级。读完后用一段话说明：DeepStack 解决了“只取最后一层丢失细节”的什么问题，以及为什么长上下文还需要位置编码和 token 预算配合。官方代码与权重见 QwenLM/Qwen3-VL。
+阅读 Qwen3-VL 技术报告（arXiv:2511.21631）时，先看整体架构和 interleaved-MRoPE，再看 DeepStack 的多层特征注入、256K 上下文、thinking 模式与 dense/MoE 规格，最后看多图、长文档、视频和推理评测。注意论文的模型规模、上下文长度和分数与本课 $32\times32$、两层 ViT 的 toy 实验不是同一量级。读完后用一段话说明：DeepStack 解决了“只取最后一层丢失细节”的什么问题，以及为什么长上下文还需要位置编码和 token 预算配合。官方代码与权重见 QwenLM/Qwen3-VL。
 
 ## 原始论文
 

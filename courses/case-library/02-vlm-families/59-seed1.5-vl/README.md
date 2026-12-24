@@ -31,7 +31,7 @@ Seed1.5-VL 展示原生分辨率 SeedViT、MoE 语言模型和超大规模多模
 
 ## 1. 这课解决什么问题
 
-真实场景里的 image 并不都是 224×224 的方图：OCR 截图很宽、文档很长、图表细密、长宽比千奇百怪。如果统一 resize 到固定尺寸，小字和细线会被压没，长宽比也被扭曲。Seed1.5-VL 的核心组合是 **原生分辨率视觉编码器 SeedViT + MoE 语言模型 + 超大规模多模态预训练**，目标是同一套模型同时处理图像、视频、GUI 和游戏。
+真实场景里的 image 并不都是 $224\times224$ 的方图：OCR 截图很宽、文档很长、图表细密、长宽比千奇百怪。如果统一 resize 到固定尺寸，小字和细线会被压没，长宽比也被扭曲。Seed1.5-VL 的核心组合是 **原生分辨率视觉编码器 SeedViT + MoE 语言模型 + 超大规模多模态预训练**，目标是同一套模型同时处理图像、视频、GUI 和游戏。
 
 本课只抓两个可以在 5090 上跑通的最小机制：**任意长宽比的 patch token 化**与 **每个 token 只激活 top-2 专家的 Sparse MoE**。其余部分（数据配方、规模、训练稳定性）留给论文阅读和真实任务。
 
@@ -83,14 +83,14 @@ y = sum_{i in S} g_i E_i(x)
 
 ## 5. 训练目标与推理流程
 
-本课用 `data/cifar10_tiny.pt`（2048 train / 512 test），AdamW `lr=2e-3`、`weight_decay=1e-4`、batch 64、10 epochs，优化目标是标准的类内交叉熵。**同一个模型**分别吃 32×32（64 token）和 24×32（48 token）两种输入。
+本课用 `data/cifar10_tiny.pt`（2048 train / 512 test），AdamW `lr=2e-3`、`weight_decay=1e-4`、batch 64、10 epochs，优化目标是标准的类内交叉熵。**同一个模型**分别吃 $32\times32$（64 token）和 $24\times32$（48 token）两种输入。
 
-`impl/results.md` 的实际输出：`acc32=0.3770`、`acc24x32=0.3906`，耗时约 23.78s。24×32 略高，但只差 1-2 个百分点，应该归因于 token 数、正则化和随机噪声的组合，不能据此得出“分辨率越低越好”。真实 Seed1.5-VL 的预训练/后训练流程也需要结合论文的技术报告来读：图像、视频、GUI、游戏数据都被转成 token 序列，用生成式目标联合训练，并配合指令微调；推理时保留原生分辨率，视觉 token 数和显存随时长宽比变化。
+`impl/results.md` 的实际输出：`acc32=0.3770`、`acc24x32=0.3906`，耗时约 23.78s。$24\times32$ 略高，但只差 1-2 个百分点，应该归因于 token 数、正则化和随机噪声的组合，不能据此得出“分辨率越低越好”。真实 Seed1.5-VL 的预训练/后训练流程也需要结合论文的技术报告来读：图像、视频、GUI、游戏数据都被转成 token 序列，用生成式目标联合训练，并配合指令微调；推理时保留原生分辨率，视觉 token 数和显存随时长宽比变化。
 
 ## 6. 关键设计取舍与常见误区
 
 - **原生分辨率 ↔ 成本**：保留细节适合 OCR/图表，但 token 数随分辨率和长宽比增加，attention 的 `O(N²)` 与显存都会上涨；工程上需要 token 预算、动态 batching 或对超大图做切块。
-- **MoE 总参数 ≠ 激活参数**：说“20B 参数的模型”时要先问清是总参数还是每 token 激活参数；本课 137k 参数是 toy，不能拿它推断真实模型质量。
+- **MoE 总参数 $\ne$ 激活参数**：说“20B 参数的模型”时要先问清是总参数还是每 token 激活参数；本课 137k 参数是 toy，不能拿它推断真实模型质量。
 - **router 不是 top-k 分类**：router 只决定“谁处理这个 token”，不是预测类别；top-k 的 gate 需要归一化，否则专家输出尺度会随 logits 漂移。
 - **负载不均衡**：如果 router 塌缩到一个专家，MoE 的稀疏优势就没了；需要监控各专家被路由到的 token 数。
 - **位置编码要匹配可变长度**：固定长度可学习位置表无法支持原生分辨率；2D sincos 与 2D RoPE 都是为了让模型在任意网格上拿到二维位置信息。
@@ -99,7 +99,7 @@ y = sum_{i in S} g_i E_i(x)
 
 ## 7. 与本课机制实验的对应
 
-`impl/core.py` 的核心符号：`sincos_2d`（行/列二维正弦位置编码）、`PatchEmbed`（4×4 卷积，支持任意 H×W）、`SparseMoE`（4 专家、top-2 路由 + gate 归一化）、`MiniSeedVL`（拼起 patch → 2D 位置 → 2 层 Transformer → MoE → mean pooling → Linear）。
+`impl/core.py` 的核心符号：`sincos_2d`（行/列二维正弦位置编码）、`PatchEmbed`（$4\times4$ 卷积，支持任意 $H\times W$）、`SparseMoE`（4 专家、top-2 路由 + gate 归一化）、`MiniSeedVL`（拼起 patch → 2D 位置 → 2 层 Transformer → MoE → mean pooling → Linear）。
 
 `impl/run.py` 打印：模型参数量、两个分辨率下的训练 epoch、loss 与准确率。看结果时重点对照两件事：① 同一个模型是否能在 64 token 和 48 token 两种输入上训练；② MoE 的 `top_k=2` 下专家是否被路由到，以及参数量/激活量差异。`impl/results.md` 里有完整的设备、seed、超参和实际输出；`acc32=0.3770`、`acc24x32=0.3906` 是这份代码真实跑出的结果。
 

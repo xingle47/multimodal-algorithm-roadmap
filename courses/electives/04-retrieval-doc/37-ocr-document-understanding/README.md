@@ -43,15 +43,15 @@
 
 ## 3. 核心概念与公式
 
-OCR-free seq2seq：输入图像 I，输出字符序列 y=(y_1...y_T)。编码器给 memory M∈(B,Tm,D)，解码器在第 t 步预测 p(y_t | y_<t,M)。训练目标 L=-Σ_t log p(y_t | y_<t,I)。teacher forcing 时把 SOS 加真实前缀 y_<t 送入，预测下一个字符；推理时只能使用已生成前缀。
+OCR-free seq2seq：输入图像 $I$，输出字符序列 $y=(y_1,\dots,y_T)$。编码器给 memory $M\in\mathbb{R}^{B\times T_m\times D}$，解码器在第 $t$ 步预测 $p(y_t\mid y_{<t},M)$。训练目标 $L=-\sum_t\log p(y_t\mid y_{<t},I)$。teacher forcing 时把 SOS 加真实前缀 $y_{<t}$ 送入，预测下一个字符；推理时只能使用已生成前缀。
 
-阅读顺序：给定 token 的归一化框 (x,y)，按 y 升序、y 相同按 x 升序得到 rank。布局排序器学习成对关系 p(i before j)=σ(MLP([w_i,w_j,e_i,e_j,rel]))，其中 rel 可以是 dy，或 [dx,dy,|dx|,|dy|]；对角线自对会被 mask 掉。
+阅读顺序：给定 token 的归一化框 $(x,y)$，按 $y$ 升序、$y$ 相同按 $x$ 升序得到 rank。布局排序器学习成对关系 $p(i\text{ before }j)=\sigma(\mathrm{MLP}([w_i,w_j,e_i,e_j,\mathrm{rel}]))$，其中 $\mathrm{rel}$ 可以是 $dy$，或 $[dx,dy,|dx|,|dy|]$；对角线自对会被 mask 掉。
 
-指标：exact match 指全部字符匹配才为 1；CER=Σ_i Lev(pred_i,gold_i)/Σ_i len(gold_i)；字段级按字段精确/模糊匹配；文档级看整页 JSON 是否合法且关键字段正确。表格/公式难在结构嵌套、空格与同义表达，评测前要约定规范化规则（空白、换行、大小写、同义值）。
+指标：exact match 指全部字符匹配才为 1；$\mathrm{CER}=\frac{\sum_i\mathrm{Lev}(\mathrm{pred}_i,\mathrm{gold}_i)}{\sum_i\mathrm{len}(\mathrm{gold}_i)}$；字段级按字段精确/模糊匹配；文档级看整页 JSON 是否合法且关键字段正确。表格/公式难在结构嵌套、空格与同义表达，评测前要约定规范化规则（空白、换行、大小写、同义值）。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-本课合成 4 字符、16 字符表（0-9A-F）加 SOS，图像 (N,1,32,128)，每字符 32 像素。Seq2SeqOCR：ImageEncoder 用三层 stride=2 卷积把宽度降到 1/8，高度平均池化 → (B,W',D)，memory 加位置后进入解码器；解码器为 2 层 DecoderLayer（pre-LN：因果自注意力、交叉注意力读图像、FFN，各带残差），输出 (B,T,vocab)。ChunkClassifier 把图像切成字符格，共享 CNN 后逐格分类，不使用上下文字符关系。LayoutRanker 对每页 N=6 个框两两打分，输出 (P,N,N)。布局实验不含图像像素，只给词 id 与归一化坐标，因此它能单独检验“二维相对位置”是否比“序列位置”更能预测阅读顺序。
+本课合成 4 字符、16 字符表（0-9A-F）加 SOS，图像 $(N,1,32,128)$，每字符 32 像素。Seq2SeqOCR：ImageEncoder 用三层 $\text{stride}=2$ 卷积把宽度降到 $1/8$，高度平均池化 $\to$ $(B,W',D)$，memory 加位置后进入解码器；解码器为 2 层 DecoderLayer（pre-LN：因果自注意力、交叉注意力读图像、FFN，各带残差），输出 $(B,T,\text{vocab})$。ChunkClassifier 把图像切成字符格，共享 CNN 后逐格分类，不使用上下文字符关系。LayoutRanker 对每页 $N=6$ 个框两两打分，输出 $(P,N,N)$。布局实验不含图像像素，只给词 id 与归一化坐标，因此它能单独检验“二维相对位置”是否比“序列位置”更能预测阅读顺序。
 
 ## 5. 训练目标与推理流程
 

@@ -35,49 +35,55 @@ Flow matching/rectified flow 是 Stable Diffusion 3、FLUX 等新一代生成模
 
 ## 2. 前置知识
 
-需要知道高斯采样、均方误差（MSE）回归、矩阵乘法和广播、PyTorch 中 `(B, ...)` 张量的 reshape/transpose；需要理解常微分方程的基本含义：给定速度场 v(x,t)，从初值 x0 用数值积分可以得到 t=1 的终点。最好看过 23 课的 DDPM/DDIM，知道扩散模型训练一个网络预测噪声或 score，采样时反复去噪；这样能对照两者在时间方向、参数化、采样器上的区别。Transformer 部分需要注意力、LayerNorm、残差、GELU/SiLU 和时间正弦嵌入，不熟可以先补 02 课。
+需要知道高斯采样、均方误差（MSE）回归、矩阵乘法和广播、PyTorch 中 `(B, ...)` 张量的 reshape/transpose；需要理解常微分方程的基本含义：给定速度场 $v(x,t)$，从初值 $x_0$ 用数值积分可以得到 $t=1$ 的终点。最好看过 23 课的 DDPM/DDIM，知道扩散模型训练一个网络预测噪声或 score，采样时反复去噪；这样能对照两者在时间方向、参数化、采样器上的区别。Transformer 部分需要注意力、LayerNorm、残差、GELU/SiLU 和时间正弦嵌入，不熟可以先补 02 课。
 
 ## 3. 核心概念与公式
 
-设噪声分布 p0=N(0,I)，数据分布 p1，t∈[0,1]。若对每个 t 有一个边际速度场 v_t(x)，且轨迹满足 dx/dt=v_t(x)，x0~p0，那么从 t=0 积分到 t=1 就能把噪声变成数据。问题在于 v_t 未知。条件流匹配引入一个数据样本 x1~p1，构造条件路径；本课采用线性插值：
+设噪声分布 $p_0=\mathcal{N}(0,I)$，数据分布 $p_1$，$t\in[0,1]$。若对每个 $t$ 有一个边际速度场 $v_t(x)$，且轨迹满足 $\frac{dx}{dt}=v_t(x)$，$x_0\sim p_0$，那么从 $t=0$ 积分到 $t=1$ 就能把噪声变成数据。问题在于 $v_t$ 未知。条件流匹配引入一个数据样本 $x_1\sim p_1$，构造条件路径；本课采用线性插值：
 
-x_t = (1-t)x0 + t x1，x0~N(0,I)，x1~p1。
+$$
+x_t=(1-t)x_0+t\,x_1,\qquad x_0\sim\mathcal{N}(0,I),\quad x_1\sim p_1
+$$
 
-对固定 (x0,x1)，这条条件路径的速度是
+对固定 $(x_0,x_1)$，这条条件路径的速度是
 
-u_t(x_t|x0,x1) = dx_t/dt = x1 - x0。
+$$
+u_t(x_t\mid x_0,x_1)=\frac{dx_t}{dt}=x_1-x_0
+$$
 
-它是常数，与 t 无关，形状 (B,2)。用网络 v_θ(x_t,t) 回归这个目标，损失为
+它是常数，与 $t$ 无关，形状 $(B,2)$。用网络 $v_\theta(x_t,t)$ 回归这个目标，损失为
 
-L(θ)=E_{t,x0,x1} ||v_θ((1-t)x0+t x1, t) - (x1-x0)||²。
+$$
+L(\theta)=\mathbb{E}_{t,x_0,x_1}\left\|v_\theta\big((1-t)x_0+t\,x_1,t\big)-(x_1-x_0)\right\|^2
+$$
 
-形状上，x_t、目标速度和网络输出都是 (B,2)。这个损失的最优解是条件期望 E[x1-x0 | x_t, t]；而对条件做期望得到的正是边际速度 v_t(x)。也就是说，条件路径本身不必等于真实边缘轨迹，只要对所有条件平均后的速度一致，学习到的网络就能生成正确的边缘分布。这是 CFM 的核心论证，也解释了为什么单条样本的“直线”不等于边缘流直线。
+形状上，$x_t$、目标速度和网络输出都是 $(B,2)$。这个损失的最优解是条件期望 $\mathbb{E}[x_1-x_0\mid x_t,t]$；而对条件做期望得到的正是边际速度 $v_t(x)$。也就是说，条件路径本身不必等于真实边缘轨迹，只要对所有条件平均后的速度一致，学习到的网络就能生成正确的边缘分布。这是 CFM 的核心论证，也解释了为什么单条样本的“直线”不等于边缘流直线。
 
-t 的采样分布会改变各时间点的损失权重。本课 `sample_times` 有 uniform（U(0,1)）和 logit_normal（t=sigmoid(N(0,1))，集中在 0.5 附近）两种：uniform 对每个 t 等权，logit-normal 更强调中间时段，而 t 接近 0 或 1 时 x_t 接近纯噪声或纯数据，预测目标相对容易不确定。
+$t$ 的采样分布会改变各时间点的损失权重。本课 `sample_times` 有 uniform（$U(0,1)$）和 logit_normal（$t=\mathrm{sigmoid}(\mathcal{N}(0,1))$，集中在 0.5 附近）两种：uniform 对每个 $t$ 等权，logit-normal 更强调中间时段，而 $t$ 接近 $0$ 或 $1$ 时 $x_t$ 接近纯噪声或纯数据，预测目标相对容易不确定。
 
-Rectified flow 关注路径的直度。线性插值让每个条件路径都是直线，但由于 x0 与 x1 独立配对，边际轨迹可能交叉、弯曲；数值积分会因弯曲产生离散化误差，需要更多步。Rectified flow 的做法是用当前模型生成配对、重新回归，逐步把边际路径拉直，于是少量 Euler 步就能达到较好的终点。这里的“straight”是学习拉直之后的结果，不是一次训练自动得到。Flow matching 与 DDPM 都可用回归训练，但 DDPM 通常离散时间、预测噪声 ε（或 x0）并依赖噪声时间表；flow matching 连续时间、直接预测速度、采样是确定性的 ODE 积分。DiT 部分，patchify 把 (B,3,H,W) 用 conv2d(kernel=stride=patch_size) 变成 (B,N,D)，N=(H/p)²；每个 token 经 Transformer 后用线性头输出 p²C 个像素，再拼回图像。adaLN-Zero 用时间条件 cond∈R^{B×D} 产生 6 路向量（shift/scale/gate 各两份），将无仿射 LayerNorm 的 token 调制为 LN(x)*(1+scale)+shift，并给注意力和 MLP 的残差乘 gate；gate 初始化为 0，使 block 初始接近恒等映射。
+Rectified flow 关注路径的直度。线性插值让每个条件路径都是直线，但由于 $x_0$ 与 $x_1$ 独立配对，边际轨迹可能交叉、弯曲；数值积分会因弯曲产生离散化误差，需要更多步。Rectified flow 的做法是用当前模型生成配对、重新回归，逐步把边际路径拉直，于是少量 Euler 步就能达到较好的终点。这里的“straight”是学习拉直之后的结果，不是一次训练自动得到。Flow matching 与 DDPM 都可用回归训练，但 DDPM 通常离散时间、预测噪声 $\varepsilon$（或 $x_0$）并依赖噪声时间表；flow matching 连续时间、直接预测速度、采样是确定性的 ODE 积分。DiT 部分，patchify 把 $(B,3,H,W)$ 用 conv2d(kernel=stride=patch_size) 变成 $(B,N,D)$，$N=(H/p)^2$；每个 token 经 Transformer 后用线性头输出 $p^2C$ 个像素，再拼回图像。adaLN-Zero 用时间条件 $\mathrm{cond}\in\mathbb{R}^{B\times D}$ 产生 6 路向量（$\mathrm{shift}/\mathrm{scale}/\mathrm{gate}$ 各两份），将无仿射 LayerNorm 的 token 调制为 $\mathrm{LN}(x)\cdot(1+\mathrm{scale})+\mathrm{shift}$，并给注意力和 MLP 的残差乘 gate；gate 初始化为 $0$，使 block 初始接近恒等映射。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-`VelocityMLP` 输入 [x_t, sinusoidal_embedding(t)]，形状 (B,2+time_dim)，经过若干 Linear+SiLU 输出 (B,2)。`sinusoidal_embedding` 先算 half=dim/2 个几何频率，输出 sin 与 cos 拼接成 (B,dim)。训练数据流：取真实 x1 (B,2)，采样 x0 (B,2) 与 t (B,)，用 `t.view(-1,1)` 广播得到 x_t (B,2)，目标 x1-x0 (B,2)，predict=model(x_t,t) (B,2)，最后 MSE。
+`VelocityMLP` 输入 $[x_t,\ \mathrm{sinusoidal\_embedding}(t)]$，形状 $(B,2+\mathrm{time\_dim})$，经过若干 Linear+SiLU 输出 $(B,2)$。`sinusoidal_embedding` 先算 $\mathrm{half}=\mathrm{dim}/2$ 个几何频率，输出 $\sin$ 与 $\cos$ 拼接成 $(B,\mathrm{dim})$。训练数据流：取真实 $x_1$ $(B,2)$，采样 $x_0$ $(B,2)$ 与 $t$ $(B,)$，用 `t.view(-1,1)` 广播得到 $x_t$ $(B,2)$，目标 $x_1-x_0$ $(B,2)$，$\mathrm{predict}=\mathrm{model}(x_t,t)$ $(B,2)$，最后 MSE。
 
-采样器从 x0~N(0,I) 出发。Euler 每步 t=step·Δt，x←x+Δt·v_θ(x,t)，Δt=1/steps；Heun 先做一次 Euler 预测 x_pred，再在 t+Δt 处求速度 v2，用 x+Δt(v1+v2)/2 校正。两者输出都是 (B,2)。
+采样器从 $x_0\sim\mathcal{N}(0,I)$ 出发。Euler 每步 $t=\mathrm{step}\cdot\Delta t$，$x\leftarrow x+\Delta t\cdot v_\theta(x,t)$，$\Delta t=1/\mathrm{steps}$；Heun 先做一次 Euler 预测 $x_{\mathrm{pred}}$，再在 $t+\Delta t$ 处求速度 $v_2$，用 $x+\Delta t(v_1+v_2)/2$ 校正。两者输出都是 $(B,2)$。
 
-`TinyDiT` 处理 (B,3,16,16)：`PatchEmbed` 得到 (B,16,48) 的 token，加可学习位置编码；时间 t (B,) 经 `sinusoidal_embedding` 和 `time_mlp` 得到 cond (B,48)。每个 `DiTBlock` 由 cond 线性产生 6 路调制，做无仿射 LN、注意力、门控残差，再做一次 LN、MLP、门控残差；最后 `ada_final` 产生 shift/scale 调制并归一化，`head` 输出 (B,16,p²C)，reshape/permute 回 (B,3,16,16)。`DiTBlock` 的 `ada` 权重和偏置被初始化为 0，因此初始 gate 为 0；前向时 attention 分支被门控掉，第一次反向时 `attn` 参数梯度为 0 是预期现象，训练更新后梯度恢复非零。
+`TinyDiT` 处理 $(B,3,16,16)$：`PatchEmbed` 得到 $(B,16,48)$ 的 token，加可学习位置编码；时间 $t$ $(B,)$ 经 `sinusoidal_embedding` 和 `time_mlp` 得到 $\mathrm{cond}$ $(B,48)$。每个 `DiTBlock` 由 $\mathrm{cond}$ 线性产生 6 路调制，做无仿射 LN、注意力、门控残差，再做一次 LN、MLP、门控残差；最后 `ada_final` 产生 shift/scale 调制并归一化，`head` 输出 $(B,16,p^2C)$，reshape/permute 回 $(B,3,16,16)$。`DiTBlock` 的 `ada` 权重和偏置被初始化为 $0$，因此初始 gate 为 $0$；前向时 attention 分支被门控掉，第一次反向时 `attn` 参数梯度为 $0$ 是预期现象，训练更新后梯度恢复非零。
 
 ## 5. 训练目标与推理流程
 
-训练循环：采样时间 t、噪声 x0、数据 x1，计算线性路径和目标速度，最小化 MSE；监督只在速度上，不需要类别标签，也不需要去噪时间表。本课训练 1200 步，`flow_metrics` 用“每个采样点到最近真实点的平均距离”（nn_dist）和“最近距离小于 radius=0.15 的比例”（near_frac）作为 2D 代理指标，它们不是 FID，也不能推广到图像生成评价。
+训练循环：采样时间 $t$、噪声 $x_0$、数据 $x_1$，计算线性路径和目标速度，最小化 MSE；监督只在速度上，不需要类别标签，也不需要去噪时间表。本课训练 1200 步，`flow_metrics` 用“每个采样点到最近真实点的平均距离”（nn_dist）和“最近距离小于 $\mathrm{radius}=0.15$ 的比例”（near_frac）作为 2D 代理指标，它们不是 FID，也不能推广到图像生成评价。
 
 推理只有积分：从高斯噪声出发，按 Euler 或 Heun 迭代，输出终点样本。步数越多，离散化误差通常越小；Heun 是二阶方法，每步要两次网络调用（2 NFE），所以比较步数时要同时看计算量。
 
 ## 6. 关键设计取舍与常见误区
 
-第一，条件路径的直线不等于边缘路径的直线；训练目标学的是条件速度的目标条件期望，不能把单个 x1-x0 当成真实边际流。第二，Euler 的少步数误差来自积分器，而不是模型“记住了终点”；Heun 用两次前向换精度，一步 Heun 可能优于一步 Euler，但代价翻倍。第三，时间采样分布是训练超参：uniform 对 t 等权，logit-normal 改变权重；端点 t=0/1 附近的目标更容易被数据与噪声主导，训练时要看不同分布对少步采样的影响，不能只比较最终损失。第四，“flow matching 取代 DDPM”不是绝对结论：两者都是回归式生成训练，差别在参数化、路径、采样器和工程取舍；本课 toy 指标不能当作模型优劣证据。第五，DiT 的 adaLN-Zero 初始化使残差门控为 0、网络初始接近恒等，因此初始 attention 梯度为 0 是正常现象；如果误以为分支没参与训练，就会做出错误判断。第六，guidance、噪声时间表、参数化（预测 v/ε/x0）和分辨率都会影响稳定性：classifier-free guidance 在推理时混合条件与无条件速度，放大了对条件和步长的敏感性；分辨率变化会改变 patch 数和位置编码。第七，2D 双月、MLP、16×16 小图是机制验证，和论文的大规模文本图像生成完全不同，不能声称 SOTA。
+第一，条件路径的直线不等于边缘路径的直线；训练目标学的是条件速度的目标条件期望，不能把单个 $x_1-x_0$ 当成真实边际流。第二，Euler 的少步数误差来自积分器，而不是模型“记住了终点”；Heun 用两次前向换精度，一步 Heun 可能优于一步 Euler，但代价翻倍。第三，时间采样分布是训练超参：uniform 对 $t$ 等权，logit-normal 改变权重；端点 $t=0/1$ 附近的目标更容易被数据与噪声主导，训练时要看不同分布对少步采样的影响，不能只比较最终损失。第四，“flow matching 取代 DDPM”不是绝对结论：两者都是回归式生成训练，差别在参数化、路径、采样器和工程取舍；本课 toy 指标不能当作模型优劣证据。第五，DiT 的 adaLN-Zero 初始化使残差门控为 $0$、网络初始接近恒等，因此初始 attention 梯度为 $0$ 是正常现象；如果误以为分支没参与训练，就会做出错误判断。第六，guidance、噪声时间表、参数化（预测 $v/\varepsilon/x_0$）和分辨率都会影响稳定性：classifier-free guidance 在推理时混合条件与无条件速度，放大了对条件和步长的敏感性；分辨率变化会改变 patch 数和位置编码。第七，2D 双月、MLP、$16\times16$ 小图是机制验证，和论文的大规模文本图像生成完全不同，不能声称 SOTA。
 
 ## 7. 与本课机制实验的对应
 
-`make_two_moons` 生成 (n,2) 的双月点，噪声幅度 0.05；`VelocityMLP` 是 (B,2+time_dim)→(B,2) 的速度网络，结果里参数 37,762；`sample_times` 的两种模式用于比较训练时间分布；`flow_matching_loss` 对应上面 x_t 与 x1-x0 的 MSE；`sample_euler`/`sample_heun` 对应采样循环；`flow_metrics` 返回 nn_dist/near_frac。`impl/results.md` 的实际输出可用于读方向：uniform 训练后，Euler 1 步 nn_dist=0.216、near=0.163，10 步降到 0.091、near=0.772，50 步为 0.094、0.765；Heun 1 步已达 0.129、0.663，10/50 步约 0.096、0.758 和 0.095、0.760。logit_normal 训练下 1 步 Euler 为 0.110、0.656，10/50 步约 0.096、0.732 和 0.095、0.750。这些数字说明采样步数和积分器确实影响这个 toy 任务，但不能外推为通用结论。DiT 部分的结果显示 images=(4,3,16,16)、tokens=(4,16,48)、out=(4,3,16,16)，参数 80,640，adaLN-Zero 初始化 max|ada.weight|=0；首步梯度 image=0.0255、patch=0.3301、attn=0.0000、ada=0.0156、head=0.3755，更新后 ada.weight 最大 1.00e-02、attn_grad=3.87e-03，正好验证了门控初始化与解冻。与论文差异见 `impl/README.md`：这里只是 2D 或小图 toy 机制验证，不是论文复现。
+`make_two_moons` 生成 $(n,2)$ 的双月点，噪声幅度 0.05；`VelocityMLP` 是 $(B,2+\mathrm{time\_dim})\to(B,2)$ 的速度网络，结果里参数 37,762；`sample_times` 的两种模式用于比较训练时间分布；`flow_matching_loss` 对应上面 $x_t$ 与 $x_1-x_0$ 的 MSE；`sample_euler`/`sample_heun` 对应采样循环；`flow_metrics` 返回 nn_dist/near_frac。`impl/results.md` 的实际输出可用于读方向：uniform 训练后，Euler 1 步 nn_dist=0.216、near=0.163，10 步降到 0.091、near=0.772，50 步为 0.094、0.765；Heun 1 步已达 0.129、0.663，10/50 步约 0.096、0.758 和 0.095、0.760。logit_normal 训练下 1 步 Euler 为 0.110、0.656，10/50 步约 0.096、0.732 和 0.095、0.750。这些数字说明采样步数和积分器确实影响这个 toy 任务，但不能外推为通用结论。DiT 部分的结果显示 $\mathrm{images}=(4,3,16,16)$、$\mathrm{tokens}=(4,16,48)$、$\mathrm{out}=(4,3,16,16)$，参数 80,640，adaLN-Zero 初始化 $\max|\mathrm{ada.weight}|=0$；首步梯度 image=0.0255、patch=0.3301、attn=0.0000、ada=0.0156、head=0.3755，更新后 ada.weight 最大 1.00e-02、attn_grad=3.87e-03，正好验证了门控初始化与解冻。与论文差异见 `impl/README.md`：这里只是 2D 或小图 toy 机制验证，不是论文复现。
 
 ## 8. 自测与论文阅读提示
 

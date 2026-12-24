@@ -6,27 +6,27 @@
 
 ## 2. 前置知识
 
-需要 01 课的概率/梯度基础和 02 课的注意力、残差、LayerNorm。具体包括：softmax、交叉熵、矩阵乘法、`nn.Module` 与 autograd。BPE 部分需要一点正则表达式和计数概念；采样部分需要知道概率分布和累积分布。若对 Transformer 的 Q/K/V 还不熟，先回看 02 课。
+需要 01 课的概率/梯度基础和 02 课的注意力、残差、LayerNorm。具体包括：softmax、交叉熵、矩阵乘法、`nn.Module` 与 autograd。BPE 部分需要一点正则表达式和计数概念；采样部分需要知道概率分布和累积分布。若对 Transformer 的 $Q/K/V$ 还不熟，先回看 02 课。
 
 ## 3. 核心概念与公式
 
 **Tokenizer。** BPE 从字符开始：先把文本预切成单词、数字、空白和标点，统计每个词型；再统计所有相邻符号对的加权频次，反复合并最高频的一对，直到达到指定次数或频次小于 2。编码时按训练得到的合并顺序应用规则，解码时直接把符号拼回。词表大小由字符集加合并产物构成。WordPiece 也做子词合并，但选择合并的依据更偏向语言模型似然，并用 `##` 表示词中片段；SentencePiece Unigram 把文本视为原始字符流，用概率模型在多个候选切分中选择整体概率较高的那个，不依赖预分词。三者的核心差别在“候选切分如何产生、按什么准则选”，不是只有名字不同。
 
-**归一化。** LayerNorm 对每个 token 的特征维做中心化和缩放：y=γ(x-μ)/√(σ²+ε)+β，其中均值 μ 和方差 σ² 都在最后一维上统计。RMSNorm 不减均值，只除以均方根：RMS(x)=√(mean(x²)+ε)，y=γ x/RMS(x)。它少了 μ 和 β，参数更少、计算更省，但保留了逐通道缩放。Pre-LN 把归一化放在子层之前：x←x+Attn(LN(x))，x←x+FFN(LN(x))；这样残差支路保持恒等，梯度更容易回传，深层训练更稳定。最终还要一个输出 LayerNorm。
+**归一化。** LayerNorm 对每个 token 的特征维做中心化和缩放：$y=\gamma\frac{x-\mu}{\sqrt{\sigma^2+\varepsilon}}+\beta$，其中均值 $\mu$ 和方差 $\sigma^2$ 都在最后一维上统计。RMSNorm 不减均值，只除以均方根：$\mathrm{RMS}(x)=\sqrt{\mathrm{mean}(x^2)+\varepsilon}$，$y=\gamma x/\mathrm{RMS}(x)$。它少了 $\mu$ 和 $\beta$，参数更少、计算更省，但保留了逐通道缩放。Pre-LN 把归一化放在子层之前：$x\leftarrow x+\mathrm{Attn}(\mathrm{LN}(x))$，$x\leftarrow x+\mathrm{FFN}(\mathrm{LN}(x))$；这样残差支路保持恒等，梯度更容易回传，深层训练更稳定。最终还要一个输出 LayerNorm。
 
-**FFN。** ReLU FFN：FFN(x)=W_2 ReLU(W_1x)，两个矩阵。SwiGLU：SwiGLU(x)=W_2(SiLU(W_1x)⊙W_3x)，其中 SiLU(z)=z·sigmoid(z)，⊙ 是逐元素乘；它有三个矩阵，多出的门控分支提供更强的非线性。为对齐参数量，SwiGLU 的隐藏层通常取比 4C 小一些，常见约 8C/3；不能只按表面宽度比较。
+**FFN。** ReLU FFN：$\mathrm{FFN}(x)=W_2\mathrm{ReLU}(W_1x)$，两个矩阵。SwiGLU：$\mathrm{SwiGLU}(x)=W_2(\mathrm{SiLU}(W_1x)\odot W_3x)$，其中 $\mathrm{SiLU}(z)=z\cdot\mathrm{sigmoid}(z)$，$\odot$ 是逐元素乘；它有三个矩阵，多出的门控分支提供更强的非线性。为对齐参数量，SwiGLU 的隐藏层通常取比 $4C$ 小一些，常见约 $8C/3$；不能只按表面宽度比较。
 
-**权重共享。** 输入 embedding 是查表矩阵 E∈R^{V×C}，输出 lm_head 是 W∈R^{V×C}；共享即令 W=E。好处是省下 V×C 个参数，并让输入/输出语义空间一致；风险是两者需求未必相同，某些任务或小词表下不共享可能更灵活。本实现选择共享。
+**权重共享。** 输入 embedding 是查表矩阵 $E\in\mathbb{R}^{V\times C}$，输出 lm_head 是 $W\in\mathbb{R}^{V\times C}$；共享即令 $W=E$。好处是省下 $V\times C$ 个参数，并让输入/输出语义空间一致；风险是两者需求未必相同，某些任务或小词表下不共享可能更灵活。本实现选择共享。
 
-**解码。** 给定 logits z，温度 τ 后概率为 softmax(z/τ)。τ 越小分布越尖、越确定；τ 越大越平坦、越随机。top-k 只保留概率最高的 k 个 token 后重新归一化；top-p（nucleus）按概率从大到小累加，保留累计刚达到 p 的最小集合，再归一化。两者都改变采样分布，不是重新训练模型；top-p 的候选数是动态的，top-k 是固定的。
+**解码。** 给定 logits $z$，温度 $\tau$ 后概率为 $\mathrm{softmax}(z/\tau)$。$\tau$ 越小分布越尖、越确定；$\tau$ 越大越平坦、越随机。top-k 只保留概率最高的 $k$ 个 token 后重新归一化；top-p（nucleus）按概率从大到小累加，保留累计刚达到 $p$ 的最小集合，再归一化。两者都改变采样分布，不是重新训练模型；top-p 的候选数是动态的，top-k 是固定的。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-`bpe_pretokenize` 用正则切成空白、字母、数字和单字符标点；`bpe_train` 返回合并表和词表；`bpe_encode` 对每个预切词依次应用合并；`bpe_decode` 直接拼接。`RMSNorm.forward` 对 (B,T,C) 的最后一维求均方，再乘以可学习 weight。`SwiGLU` 与 `ReLUFFN` 都是 C→hidden→C，前者有三个线性层，后者两个。`CausalSelfAttention` 做 (B,T,C)→(B,H,T,D) 的 Q/K/V、下三角 mask、softmax、加权求和并合并头，同时返回注意力权重。`Block` 先 `norm1` 再注意力、加残差，再 `norm2` 再 FFN、加残差。`TinyLM` 含 token embedding、可学习位置 embedding、4 个 block、final norm 和共享 lm_head，输入 (B,T) 输出 (B,T,V) logits。`sampling_probs` 处理一维 logits，最终 `generate` 以 batch=1 自回归生成并截断到 max_len。`total_params` 统计所有参数。
+`bpe_pretokenize` 用正则切成空白、字母、数字和单字符标点；`bpe_train` 返回合并表和词表；`bpe_encode` 对每个预切词依次应用合并；`bpe_decode` 直接拼接。`RMSNorm.forward` 对 $(B,T,C)$ 的最后一维求均方，再乘以可学习 weight。`SwiGLU` 与 `ReLUFFN` 都是 $C\to\text{hidden}\to C$，前者有三个线性层，后者两个。`CausalSelfAttention` 做 $(B,T,C)\to(B,H,T,D)$ 的 $Q/K/V$、下三角 mask、softmax、加权求和并合并头，同时返回注意力权重。`Block` 先 `norm1` 再注意力、加残差，再 `norm2` 再 FFN、加残差。`TinyLM` 含 token embedding、可学习位置 embedding、4 个 block、final norm 和共享 lm_head，输入 $(B,T)$ 输出 $(B,T,V)$ logits。`sampling_probs` 处理一维 logits，最终 `generate` 以 batch=1 自回归生成并截断到 max_len。`total_params` 统计所有参数。
 
 ## 5. 训练目标与推理流程
 
-训练目标是字符级 next-token 交叉熵：给定前缀预测下一个字符，logits 形状 (B,T,V)，目标 (B,T)。实验比较三种配置：LN+ReLU、LN+SwiGLU、RMS+SwiGLU，参数量都在 1.06M 左右（实际输出 1,060,928、1,060,928、1,059,344），用相同的 60 步训练。实际结果中三者训练损失都从约 4.05 降到约 2.67，验证损失在 2.59–2.63 之间，生成了 60 个字符的短文本。这个 mini 实验只用于检查组件和对照逻辑，不能据一次 toy 结果断言 SwiGLU 或 RMSNorm 更好。BPE 实验中 200 次合并得到 258 的词表，2000 字符编码成 1150 token，压缩率 0.575，且 roundtrip 为真，说明编码可逆。采样探针显示：T=1 时 top1 概率 0.602、熵 1.170；T=0.5 时 top1 0.860、熵 0.491；T=2 时 top1 0.370、熵 1.675；top-k=3 和 top-p=0.9 都保留了 3 个候选。RMSNorm 探针的 token 均值约 -0.1304，LayerNorm 则为 0.0000，直观体现“是否减均值”的差别。
+训练目标是字符级 next-token 交叉熵：给定前缀预测下一个字符，logits 形状 $(B,T,V)$，目标 $(B,T)$。实验比较三种配置：LN+ReLU、LN+SwiGLU、RMS+SwiGLU，参数量都在 1.06M 左右（实际输出 1,060,928、1,060,928、1,059,344），用相同的 60 步训练。实际结果中三者训练损失都从约 4.05 降到约 2.67，验证损失在 2.59–2.63 之间，生成了 60 个字符的短文本。这个 mini 实验只用于检查组件和对照逻辑，不能据一次 toy 结果断言 SwiGLU 或 RMSNorm 更好。BPE 实验中 200 次合并得到 258 的词表，2000 字符编码成 1150 token，压缩率 0.575，且 roundtrip 为真，说明编码可逆。采样探针显示：$T=1$ 时 top1 概率 0.602、熵 1.170；$T=0.5$ 时 top1 0.860、熵 0.491；$T=2$ 时 top1 0.370、熵 1.675；top-k=3 和 top-p=0.9 都保留了 3 个候选。RMSNorm 探针的 token 均值约 -0.1304，LayerNorm 则为 0.0000，直观体现“是否减均值”的差别。
 
 ## 6. 关键设计取舍与常见误区
 

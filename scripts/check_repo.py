@@ -4,6 +4,7 @@ Checks:
 - 课程目录与 course_catalog*.py/curriculum.py 完全一致；
 - 每门课存在 README、impl、paper、code 等必需文件；
 - 本地 Markdown 链接可解析；
+- lecture.md 使用 LaTeX 公式且 `$` 定界符配对，README 已内嵌公式；
 - impl/core.py 和 impl/run.py 的代码行带有中文行注释；
 - 报告论文 PDF、PyTorch 参考代码的本地覆盖情况。
 
@@ -38,7 +39,16 @@ REQUIRED = [
     "code/SOURCES.md",
     "paper/README.md",
 ]
-SKIP_PARTS = {"code", "weights", ".venv", ".cache", ".git", "node_modules", "__pycache__"}
+SKIP_PARTS = {
+    "code",
+    "weights",
+    ".venv",
+    ".cache",
+    ".git",
+    ".dsh-diag",
+    "node_modules",
+    "__pycache__",
+}
 
 
 def comment_missing_lines(path: Path) -> list[int]:
@@ -61,6 +71,22 @@ def comment_missing_lines(path: Path) -> list[int]:
                 code_lines.add(tok.start[0])
         prev = tok.type
     return sorted(code_lines - comment_lines)
+
+
+def math_delimiter_errors(text: str) -> list[int]:
+    """Return line numbers with unbalanced `$` outside fenced/inline code."""
+    bad_lines: list[int] = []
+    in_fence = False
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        line = re.sub(r"`[^`]*`", "", line)
+        if line.count("$") % 2:
+            bad_lines.append(lineno)
+    return bad_lines
 
 
 def has_torch_source(course: Path) -> bool:
@@ -114,22 +140,42 @@ def main() -> int:
     missing_pdfs: list[str] = []
     torch_missing: list[str] = []
     code_link_missing: list[str] = []
+    math_missing: list[str] = []
+    math_unbalanced: list[str] = []
     for course in COURSES:
         for rel in REQUIRED:
             if not (course / rel).exists():
                 errors.append(f"missing {course.name}/{rel}")
         lecture_path = course / "lecture.md"
-        if lecture_path.exists() and len(lecture_path.read_text(encoding="utf-8").strip()) < 200:
-            errors.append(f"{course.name}/lecture.md 内容过短")
+        if lecture_path.exists():
+            lecture_text = lecture_path.read_text(encoding="utf-8")
+            if len(lecture_text.strip()) < 200:
+                errors.append(f"{course.name}/lecture.md 内容过短")
+            if "$" not in lecture_text:
+                math_missing.append(course.name)
+            bad_lines = math_delimiter_errors(lecture_text)
+            if bad_lines:
+                math_unbalanced.append(course.name)
+                errors.append(
+                    f"{course.name}/lecture.md: unbalanced $ delimiters at lines {bad_lines[:10]}"
+                )
         if not (course / "paper" / "paper.pdf").exists():
             missing_pdfs.append(course.name)
         if not has_torch_source(course):
             torch_missing.append(course.name)
             errors.append(f"{course.name}: no PyTorch source found under code/")
         readme_path = course / "README.md"
-        if readme_path.exists() and "](code)" not in readme_path.read_text(encoding="utf-8"):
-            code_link_missing.append(course.name)
-            errors.append(f"{course.name}/README.md missing a local code link")
+        if readme_path.exists():
+            readme_text = readme_path.read_text(encoding="utf-8")
+            if "](code)" not in readme_text:
+                code_link_missing.append(course.name)
+                errors.append(f"{course.name}/README.md missing a local code link")
+            if "## 知识点与原理讲解" not in readme_text:
+                errors.append(f"{course.name}/README.md missing 知识点与原理讲解 section")
+            elif "$" not in readme_text:
+                errors.append(
+                    f"{course.name}/README.md 未包含 LaTeX 公式，请先运行 scripts/build_course.py"
+                )
 
     for course in COURSES:
         for rel in ("impl/core.py", "impl/run.py"):
@@ -147,7 +193,13 @@ def main() -> int:
         errors.append(f"broken local link in {source}: {target}")
 
     print(f"courses checked: {len(COURSES)}")
+    print(
+        f"lectures with LaTeX math: {len(COURSES) - len(math_missing)}/{len(COURSES)}; "
+        f"missing: {math_missing}; unbalanced: {math_unbalanced}"
+    )
     print(f"pdfs present: {len(COURSES) - len(missing_pdfs)}/{len(COURSES)}; missing: {missing_pdfs}")
+    if math_missing:
+        errors.append(f"lecture.md without LaTeX math ($...$): {math_missing}")
     print(
         f"courses with PyTorch reference code: {len(COURSES) - len(torch_missing)}/{len(COURSES)}; "
         f"missing: {torch_missing}"

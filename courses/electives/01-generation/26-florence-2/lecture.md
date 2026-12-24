@@ -10,17 +10,19 @@ Florence-2 的目标是用一个统一的视觉-语言 seq2seq 模型处理多�
 
 ## 3. 核心概念与公式
 
-设图像编码器输出 memory M∈R^{B×N×D}，N 是视觉 token 数。decoder 输入 token 序列 Y_in∈Z^{B×L}，embedding 后加位置编码得到 H0∈R^{B×L×D}。每层 decoder 先做 causal self-attention（位置 i 只能看 0..i），再做 cross-attention（query 来自 decoder，key/value 来自 M），最后 FFN。输出 logits Z∈R^{B×L×V}，V 是词表大小；对目标序列 Y∈Z^{B×L} 计算
+设图像编码器输出 memory $M\in\mathbb{R}^{B\times N\times D}$，$N$ 是视觉 token 数。decoder 输入 token 序列 $Y_{\mathrm{in}}\in\mathbb{Z}^{B\times L}$，embedding 后加位置编码得到 $H_0\in\mathbb{R}^{B\times L\times D}$。每层 decoder 先做 causal self-attention（位置 $i$ 只能看 $0,\dots,i$），再做 cross-attention（query 来自 decoder，key/value 来自 $M$），最后 FFN。输出 logits $Z\in\mathbb{R}^{B\times L\times V}$，$V$ 是词表大小；对目标序列 $Y\in\mathbb{Z}^{B\times L}$ 计算
 
-L = -Σ_{b,l} log softmax(Z_{b,l})[Y_{b,l}]。
+$$
+L=-\sum_{b,l}\log\mathrm{softmax}(Z_{b,l})[Y_{b,l}]
+$$
 
-Florence-2 的任务 prompt 是词表中的特殊/任务 token，放在 decoder 输入开头；输出序列按任务使用不同格式：caption 是文本 token；检测用描述和位置坐标 token 的交替序列（坐标由量化后的若干 token 表示）；分割用多边形/区域 token 序列；OCR 用文本 token。重点不在于坐标的具体编码细节，而在于“所有输出都进入同一词表、由同一 decoder 自回归生成”。因此任务切换只需改输入前缀，不需要切换网络分支；解码时从任务 token 开始，每一步取 argmax 或采样下一个 token，直到 EOS 或最大长度。
+Florence-2 的任务 prompt 是词表中的特殊/任务 token，放在 decoder 输入开头；输出序列按任务使用不同格式：caption 是文本 token；检测用描述和位置坐标 token 的交替序列（坐标由量化后的若干 token 表示）；分割用多边形/区域 token 序列；OCR 用文本 token。重点不在于坐标的具体编码细节，而在于“所有输出都进入同一词表、由同一 decoder 自回归生成”。因此任务切换只需改输入前缀，不需要切换网络分支；解码时从任务 token 开始，每一步取 $\arg\max$ 或采样下一个 token，直到 EOS 或最大长度。
 
 本课的最小化版本把词表缩到 16：0=PAD、1=EOS、2=CLS_TASK、3=DESC_TASK、4..13 是 10 个类别词、14=animal、15=vehicle。`<CLS>` 训练时 decoder 输入 `[CLS, class]`、目标 `[class, EOS]`；`<DESC>` 输入 `[DESC, group, class]`、目标 `[group, class, EOS]`。也就是说同一个 decoder 在不同 prompt 下产生不同长度序列：`<CLS>` 输出 1 个 class token 再 EOS，`<DESC>` 先输出 group 再 class 再 EOS。注意这里的“描述”是结构化的词级 token，不是自然语言句子；它是论文统一 token 框架的教学简化。论文中的任务 prompt 由任务名或特殊 token 组成，不同任务使用不同模板；模板与输出词表是模型约定的一部分，改变它们会影响同一模型的表现。理解这一点，才能解释为什么统一 seq2seq 模型在推理时必须严格匹配训练时的 prompt 格式。
 
 ## 4. 模型结构 / 算法流程与数据流
 
-`PatchEncoder` 用 4×4 卷积（stride=4）把 (B,3,32,32) 变成 (B,64,64)，即 64 个视觉 token；`MiniFlorence2` 的 `token_embedding`（词表 16，D=64）和 `pos_embedding`（max_len=8）给 decoder 输入编码；`nn.TransformerDecoder` 两层，`norm_first=True`，使用 causal mask，把视觉 token 作为 memory 做 cross-attention；最后 Linear 输出 (B,L,16)。数据流是：图像→memory；任务 token 序列→decoder→logits→交叉熵；生成时只给 task token，逐步 argmax，拼回前缀。论文的完整 Florence-2 使用更大的视觉 backbone、更丰富的任务 prompt 和完整词表；本课是同一思想的最小验证。
+`PatchEncoder` 用 $4\times4$ 卷积（stride=4）把 $(B,3,32,32)$ 变成 $(B,64,64)$，即 64 个视觉 token；`MiniFlorence2` 的 `token_embedding`（词表 16，$D=64$）和 `pos_embedding`（max_len=8）给 decoder 输入编码；`nn.TransformerDecoder` 两层，`norm_first=True`，使用 causal mask，把视觉 token 作为 memory 做 cross-attention；最后 Linear 输出 $(B,L,16)$。数据流是：图像→memory；任务 token 序列→decoder→logits→交叉熵；生成时只给 task token，逐步 $\arg\max$，拼回前缀。论文的完整 Florence-2 使用更大的视觉 backbone、更丰富的任务 prompt 和完整词表；本课是同一思想的最小验证。
 
 ## 5. 训练目标与推理流程
 
