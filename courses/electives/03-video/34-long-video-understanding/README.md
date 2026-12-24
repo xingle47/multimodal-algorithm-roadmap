@@ -19,7 +19,7 @@
 - [机制实验运行结果](impl/results.md)
 - [本地参考代码](code)
 - [参考代码来源与许可](code/SOURCES.md)
-- [论文原文与阅读提示](paper/README.md)
+- [原始论文详解](paper/README.md)
 
 ## 为什么读它
 
@@ -80,13 +80,53 @@ core.py 中 make_qa_dataset 生成五种张量；sinusoidal_positions 返回 $(L
 
 用 2 分钟回答：token 数由哪些量决定；五种压缩各丢什么；为什么不同任务预算不同；时间怎么表示；长视频评测为何要包含 needle、时序定位、因果和摘要；如何排查“没看到/没推理”。论文主读 LongVILA 的系统与长上下文训练思路，配合 LongVA、Video-MME、LongVideoBench、Qwen2.5-VL 理解真实评测。注意区分工程上的上下文扩展、视觉 token 压缩和评测设计，不要把本课的 toy 数字当论文指标。原始论文见 arXiv:2408.10188。
 
-## 原始论文
+## 原始论文详解
 
-- **标题**：LongVILA: Scaling Long-Context Visual Language Models for Long Videos
-- **作者**：Yukang Chen, Fuzhao Xue 等（NVIDIA 等）
-- **发表**：arXiv 2024（2024）
-- **arXiv**：[abs/2408.10188](https://arxiv.org/abs/2408.10188)
-- **PDF**：[arxiv.org/pdf/2408.10188](https://arxiv.org/pdf/2408.10188)
+> 本节内容来自 `paper/README.md`；先读论文详解，再对照论文原文。
+
+- 标题：LongVILA: Scaling Long-Context Visual Language Models for Long Videos
+- 作者：Yukang Chen, Fuzhao Xue 等（NVIDIA 等）
+- 发表：arXiv 2024（2024）
+- arXiv：<https://arxiv.org/abs/2408.10188>
+- 本地英文原文：尚未下载（PDF 不提交到 Git；网络恢复后运行 `python scripts/fetch_assets.py --only long-video-understanding --papers`）
+
+### 1. 研究背景与问题
+
+长视频理解的核心矛盾是：要覆盖更长时间，就要抽更多帧；每帧又产生大量 patch token，导致序列长度、注意力和 KV cache 同时膨胀。现有 VLM 的上下文窗口通常只有几千 token，直接处理几分钟视频会超出预算；而简单减少帧数又会丢失关键事件。LongVILA 把问题定义为“如何把长上下文视觉语言模型扩展到 256K token 级别”，并把它拆成三个子问题：一是训练系统如何高效处理超长多模态序列；二是需要什么样的长视频数据与训练流程；三是如何评测模型是否真的利用了长上下文。论文指出，仅把 LLM 的上下文窗口拉长并不够，视觉 token 的并行切分、长视频数据的构造和评测基准都需要配套设计。作者以 VILA 为基础，提出一套从数据、训练到评测的完整方案。
+
+### 2. 核心贡献
+
+- 提出 Multi-Modal Sequence Parallelism（MM-SP），把多模态长序列切分到多张 GPU 上训练和推理，降低单卡显存压力，并保持注意力计算的正确性；官方报告该方案可在 256 张 GPU 上支持 2M token 上下文的训练。
+- 给出长上下文 VLM 的训练流程：在原有对齐、预训练和指令微调的基础上，增加长上下文扩展和长视频监督微调两个阶段，形成五阶段 pipeline；上下文扩展到 256K。
+- 构建 LongVILA-1.2M 长视频数据集，包含约 120 万条长视频-文本样本，用于长上下文训练。
+- 构建 LongVILA-Caption 长视频描述评测集（100 个长视频），并结合 VideoMME、MVBench、LongVideoBench 等公开基准评测长上下文能力。
+- 训练 LongVILA-8B，并在长视频基准上报告随上下文长度增加的性能提升，验证系统与数据的有效性。
+
+### 3. 方法与结构
+
+LongVILA 的方法可以分成“并行训练系统”和“训练流程”两部分。先看序列并行。设一条多模态序列长度为 $N$，由视觉 token 和文本 token 拼接而成。MM-SP 把序列切成 $P$ 段，分给 $P$ 张 GPU；每张卡只保存自己那一段的激活和 KV，注意力计算通过卡间通信汇总全局信息。用公式表示，第 $i$ 张卡持有 $X_i\in\mathbb{R}^{N/P\times D}$，计算注意力时需要所有卡的 $K,V$：
+
+$$
+\mathrm{Attention}(Q_i, K, V) = \mathrm{softmax}\left(\frac{Q_i K^\top}{\sqrt{d}}\right)V
+$$
+
+其中 $K,V$ 由各卡的 $K_j,V_j$ 拼接得到。实现上通常采用环形注意力或 all-gather 的方式，避免把完整序列复制到每张卡。MM-SP 的关键在于同时处理视觉 token 和文本 token：视觉 token 数量大、连续性强，文本 token 数量小但需要与视觉 token 交互；如果只对文本做序列并行，视觉 token 仍会占满单卡显存。LongVILA 把两类 token 都纳入切分，并在通信时保持位置编码与因果 mask 的正确性。训练流程采用五阶段 pipeline：对齐、预训练、短序列监督微调、上下文扩展、长视频监督微调。其中与长视频最相关的是后两个新增阶段：上下文扩展阶段把上下文窗口拉长到 256K，并用长视频数据训练，使模型学会在长序列中定位信息；长视频监督微调阶段用长视频指令数据做 SFT，提升长视频问答和描述能力。数据流上，长视频被抽帧、编码成视觉 token，与文本指令拼接后送入 LLM；训练时通过 MM-SP 切分，推理时同样可以切分以支持超长输入。论文还讨论了位置编码外推、注意力 mask 和 batch 内序列长度不均衡等工程问题。
+
+### 4. 数据、训练与实验设置
+
+LongVILA 的训练数据包括常规图像/视频数据和长视频数据。长视频数据 LongVILA-1.2M 约 120 万条，覆盖长视频描述、问答等任务；论文通过长视频采样和文本生成构造训练样本。训练按五阶段 pipeline 进行：上下文扩展阶段使用 256K 上下文和长视频数据，长视频监督微调阶段使用长视频指令数据。基线与对照包括：VILA 原始模型、仅扩展 LLM 上下文而不做长视频训练、不同上下文长度（如 8K 与 256K）、以及是否使用 MM-SP。评测方面，论文构建 LongVILA-Caption 长视频描述评测集（100 个长视频，按正确性、细节程度和上下文理解等维度评估），并在 VideoMME、MVBench、LongVideoBench 等公开长视频基准上评测；同时报告训练/推理吞吐和显存占用，以证明 MM-SP 的系统收益。实验设置上，LongVILA-8B 以 VILA-8B 为基础，视觉编码器与 LLM 的组合沿用 VILA；长上下文训练需要处理超长序列，因此 batch size、梯度累积和序列切分方式都会影响吞吐。论文还报告了不同上下文长度下的性能曲线，用来回答“更长的上下文是否真的被利用”这一问题。
+
+### 5. 主要结果与证据
+
+论文的主要证据有三类。第一，长上下文扩展有效：把上下文从 8K 扩展到 256K 后，LongVILA-8B 在 LongVILA-Caption 与公开长视频基准上的表现提升，说明模型能够利用更长的视频上下文，而不是仅仅“塞进更多 token”。第二，MM-SP 带来系统收益：在超长序列训练和推理中，MM-SP 相比朴素的数据并行或序列并行降低了单卡显存占用，并提升了吞吐；论文用不同序列长度和不同并行配置的对照来支撑这一点。第三，长视频数据与训练流程有效：仅扩展 LLM 上下文、不做长视频训练的基线在长视频任务上表现较弱，而加入 LongVILA-1.2M 和分阶段训练后性能明显改善。消融还讨论了上下文长度、训练阶段、数据规模和并行策略的影响。论文的定性例子展示了模型能够在长视频中定位特定事件、回答跨时间段的问题，并在摘要任务中覆盖更多内容。需要强调，这些结果是在论文的长视频评测设置下得到的；本仓库 `impl/` 中的合成视频实验（如 keyframe 与 uniform 的对比、KV cache 估算）只是帮助理解 token 预算和压缩机制，不能当作 LongVILA 的论文指标。
+
+### 6. 局限与影响
+
+LongVILA 的局限首先在成本：256K 上下文意味着巨大的注意力计算和 KV cache，即使有 MM-SP，训练和推理仍然昂贵；长视频数据的构造也需要大量算力和人工/模型标注。其次，长上下文并不等于长程理解：模型可能利用语言先验或局部帧回答问题，而不一定真正整合了整段视频；LongVILA-Caption 等长视频评测虽然试图诊断这一点，但评测任务仍有限。第三，视觉 token 的冗余问题没有从根本上解决：LongVILA 主要靠扩展上下文来容纳更多帧，而不是在 token 层面做高效压缩；后续工作需要在“看得更多”和“看得更精”之间做权衡。第四，论文的系统实现依赖特定的并行框架和硬件配置，迁移到其他训练栈需要工程适配。影响方面，LongVILA 把长上下文 VLM 从“模型窗口”推进到“系统、数据、评测”三位一体，后续的长视频模型（如 LongVA、Qwen2.5-VL 等）在长上下文训练、视觉 token 压缩和长视频评测上都受到这类工作的启发。它也提醒研究者：长视频评测必须区分“信息是否在上下文中”和“模型是否推理正确”，否则很容易高估模型能力。
+
+### 7. 阅读路线与思考题
+
+建议先读引言，明确 LongVILA 要解决的是“系统 + 数据 + 评测”而非单一模型结构；再读 MM-SP 部分，画出序列切分、KV 通信和注意力计算的流程；然后读训练流程与 LongVILA-1.2M 的构造，最后看 LongVILA-Caption 与公开长视频基准的设计和上下文长度曲线。阅读时把 LongVILA 与 LongVA、Video-MME、LongVideoBench 对照：前者侧重训练系统与长上下文扩展，后者侧重评测设计。思考题：为什么仅扩展 LLM 上下文不够？MM-SP 与普通序列并行的区别是什么？视觉 token 和文本 token 在切分时各有什么难点？长视频数据如何保证覆盖长程事件？LongVILA-Caption 等长视频评测如何避免“语言先验答题”？上下文从 8K 扩展到 256K 后，性能提升来自“看到更多帧”还是“更好的训练”？把这些问题与课程 `impl/` 中的 token 预算、KV cache 估算、uniform/keyframe 采样和流式记忆对应起来，注意区分系统层面的上下文扩展与算法层面的 token 压缩。扩展阅读见课程 README 的“扩展论文”和“官方资源”。
 
 ## 扩展论文
 
@@ -127,12 +167,12 @@ core.py 中 make_qa_dataset 生成五种张量；sinusoidal_positions 返回 $(L
 
 ## 完成标准
 
-- [ ] 能合上论文讲清问题、核心方法、关键实验和局限，并在 notes.md 写出 5 句总结
+- [ ] 能对照本课 paper/README.md 的原始论文详解，讲清原始论文的问题、核心方法、关键实验和局限，并写出 5 句总结
 - [ ] 完成本课机制实现或诊断，留下可复跑的命令、测试或日志
 - [ ] 完成机制实验，至少做一个消融/对照，并保存一个失败样例
 - [ ] 做一次真实任务（若本课提供），报告指标、显存、延迟或吞吐
-- [ ] 在 notes.md 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
+- [ ] 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
 
 ## 导航
 
-[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：33 · Video-LLaVA](../33-video-llava/README.md) · [下一站：35 · 检索基础与多模态 RAG：Bi-Encoder、Late Interaction 与引用 →](../../04-retrieval-doc/35-multimodal-retrieval/README.md)
+[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [← 上一站：33 · Video-LLaVA](../33-video-llava/README.md) · [下一站：35 · 检索基础与多模态 RAG：Bi-Encoder、Late Interaction 与引用 →](../../04-retrieval-doc/35-multimodal-retrieval/README.md)

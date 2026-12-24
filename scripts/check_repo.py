@@ -2,9 +2,10 @@ r"""Validate the multimodal course repository.
 
 Checks:
 - 课程目录与 course_catalog*.py/curriculum.py 完全一致；
-- 每门课存在 README、impl、paper、code 等必需文件；
+- 每门课存在 README、impl、paper、code 等必需文件，且没有 notes.md；
 - 本地 Markdown 链接可解析；
-- lecture.md 使用 LaTeX 公式且 `$` 定界符配对，README 已内嵌公式；
+- lecture.md 和 paper/README.md 的 LaTeX `$` 定界符配对，paper/README.md 是 7 节详细论文导读；
+- 课程 README 已内嵌知识点与原理讲解、原始论文详解；
 - impl/core.py 和 impl/run.py 的代码行带有中文行注释；
 - 报告论文 PDF、PyTorch 参考代码的本地覆盖情况。
 
@@ -30,7 +31,6 @@ COURSES = [ROOT / course_route(course) for course in ORDERED_COURSES]
 REQUIRED = [
     "README.md",
     "lecture.md",
-    "notes.md",
     "impl/README.md",
     "impl/core.py",
     "impl/run.py",
@@ -49,6 +49,18 @@ SKIP_PARTS = {
     "node_modules",
     "__pycache__",
 }
+
+PAPER_MIN_CJK = 1200
+PAPER_SECTIONS = [
+    "## 1. 研究背景与问题",
+    "## 2. 核心贡献",
+    "## 3. 方法与结构",
+    "## 4. 数据、训练与实验设置",
+    "## 5. 主要结果与证据",
+    "## 6. 局限与影响",
+    "## 7. 阅读路线与思考题",
+]
+CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
 
 def comment_missing_lines(path: Path) -> list[int]:
@@ -142,6 +154,16 @@ def main() -> int:
     code_link_missing: list[str] = []
     math_missing: list[str] = []
     math_unbalanced: list[str] = []
+    paper_short: list[str] = []
+    paper_sections_missing: list[str] = []
+    paper_math_unbalanced: list[str] = []
+    paper_title_bad: list[str] = []
+    notes_files = sorted(
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "courses").rglob("notes.md")
+    )
+    if notes_files:
+        errors.append(f"notes.md should be removed: {notes_files}")
     for course in COURSES:
         for rel in REQUIRED:
             if not (course / rel).exists():
@@ -158,6 +180,34 @@ def main() -> int:
                 math_unbalanced.append(course.name)
                 errors.append(
                     f"{course.name}/lecture.md: unbalanced $ delimiters at lines {bad_lines[:10]}"
+                )
+        paper_path = course / "paper" / "README.md"
+        if paper_path.exists():
+            paper_text = paper_path.read_text(encoding="utf-8")
+            paper_lines = paper_text.splitlines()
+            first_line = paper_lines[0] if paper_lines else ""
+            if not first_line.startswith("# ") or "原始论文详解" not in first_line:
+                paper_title_bad.append(course.name)
+                errors.append(
+                    f"{course.name}/paper/README.md 标题应为 `# <课程主题> · 原始论文详解`"
+                )
+            paper_cjk = len(CJK_RE.findall(paper_text))
+            if paper_cjk < PAPER_MIN_CJK:
+                paper_short.append(course.name)
+                errors.append(
+                    f"{course.name}/paper/README.md 中文内容过短（{paper_cjk} < {PAPER_MIN_CJK} 字）"
+                )
+            missing_sections = [heading for heading in PAPER_SECTIONS if heading not in paper_text]
+            if missing_sections:
+                paper_sections_missing.append(course.name)
+                errors.append(
+                    f"{course.name}/paper/README.md missing sections: {missing_sections}"
+                )
+            bad_paper_lines = math_delimiter_errors(paper_text)
+            if bad_paper_lines:
+                paper_math_unbalanced.append(course.name)
+                errors.append(
+                    f"{course.name}/paper/README.md: unbalanced $ delimiters at lines {bad_paper_lines[:10]}"
                 )
         if not (course / "paper" / "paper.pdf").exists():
             missing_pdfs.append(course.name)
@@ -176,6 +226,14 @@ def main() -> int:
                 errors.append(
                     f"{course.name}/README.md 未包含 LaTeX 公式，请先运行 scripts/build_course.py"
                 )
+            if "## 原始论文详解" not in readme_text:
+                errors.append(f"{course.name}/README.md missing 原始论文详解 section")
+            elif "### 1. 研究背景与问题" not in readme_text:
+                errors.append(
+                    f"{course.name}/README.md 未内嵌原始论文详解，请先运行 scripts/build_course.py"
+                )
+            if "notes.md" in readme_text:
+                errors.append(f"{course.name}/README.md still references notes.md")
 
     for course in COURSES:
         for rel in ("impl/core.py", "impl/run.py"):
@@ -198,6 +256,18 @@ def main() -> int:
         f"missing: {math_missing}; unbalanced: {math_unbalanced}"
     )
     print(f"pdfs present: {len(COURSES) - len(missing_pdfs)}/{len(COURSES)}; missing: {missing_pdfs}")
+    print(f"notes.md present: {len(notes_files)}")
+    bad_paper = (
+        set(paper_short)
+        | set(paper_sections_missing)
+        | set(paper_math_unbalanced)
+        | set(paper_title_bad)
+    )
+    print(
+        f"paper details: {len(COURSES) - len(bad_paper)}/{len(COURSES)} OK; "
+        f"short: {paper_short}; missing sections: {paper_sections_missing}; "
+        f"bad title: {paper_title_bad}; math unbalanced: {paper_math_unbalanced}"
+    )
     if math_missing:
         errors.append(f"lecture.md without LaTeX math ($...$): {math_missing}")
     print(
@@ -211,7 +281,7 @@ def main() -> int:
         for err in errors[:60]:
             print(" -", err)
         return 1
-    print("OK: required files, links, line comments and PyTorch reference-code coverage all pass")
+    print("OK: required files, links, paper details, math, line comments and PyTorch reference-code coverage all pass")
     return 0
 
 

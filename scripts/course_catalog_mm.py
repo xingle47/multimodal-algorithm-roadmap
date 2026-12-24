@@ -149,7 +149,7 @@ MULTIMODAL_COURSES = [
         "learning": [
             ("LMMs-Eval", "https://github.com/lmms-lab/LMMs-Eval"),
             ("OpenCompass", "https://github.com/open-compass/opencompass"),
-            ("论文阅读与评测笔记：POPE", "https://github.com/AoiDragon/POPE"),
+            ("论文阅读与评测资料：POPE", "https://github.com/AoiDragon/POPE"),
         ],
         "readings": [
             ("MMMU: A Massive Multi-discipline Multimodal Understanding and Reasoning Benchmark (2311.16502)", "https://arxiv.org/abs/2311.16502"),

@@ -42,7 +42,7 @@
 
 ## 7. 与本课机制实验的对应
 
-本课实验直接对应 `impl/core.py` 中的优化器类：`SGDMomentum` 对应动量公式，`Adam` 的 L2 分支和 `AdamW` 的解耦分支用来对照两种权重衰减，`Adafactor` 对应分解二阶矩与更新裁剪，`optimizer_state_bytes` 对应显存估算。`run.py` 固定数据、初始化和步数，输出每种优化器的 train/val loss、耗时和理论状态内存；再在 AdamW 上做消融。结果中 AdamW 验证损失优于 Adam-L2、Adafactor 在 toy 上最低且状态只占 12.9KB、warmup+cosine 在 80 步内反而更高，这些都应作为“对现象的解释”，而不是普适结论。README 的真实任务是在 0.5B–1B 模型上做 LoRA 微调，记录 BF16、梯度累积、gradient checkpointing 下的显存峰值和吞吐，并把超参、seed、日志和 OOM 诊断写进 notes.md。
+本课实验直接对应 `impl/core.py` 中的优化器类：`SGDMomentum` 对应动量公式，`Adam` 的 L2 分支和 `AdamW` 的解耦分支用来对照两种权重衰减，`Adafactor` 对应分解二阶矩与更新裁剪，`optimizer_state_bytes` 对应显存估算。`run.py` 固定数据、初始化和步数，输出每种优化器的 train/val loss、耗时和理论状态内存；再在 AdamW 上做消融。结果中 AdamW 验证损失优于 Adam-L2、Adafactor 在 toy 上最低且状态只占 12.9KB、warmup+cosine 在 80 步内反而更高，这些都应作为“对现象的解释”，而不是普适结论。README 的真实任务是在 0.5B–1B 模型上做 LoRA 微调，记录 BF16、梯度累积、gradient checkpointing 下的显存峰值和吞吐，并把超参、seed、日志和 OOM 诊断记录清楚。
 
 ## 8. 自测与论文阅读提示
 

@@ -19,7 +19,7 @@
 - [机制实验运行结果](impl/results.md)
 - [本地参考代码](code)
 - [参考代码来源与许可](code/SOURCES.md)
-- [论文原文与阅读提示](paper/README.md)
+- [原始论文详解](paper/README.md)
 
 ## 为什么读它
 
@@ -71,13 +71,59 @@ core.py 提供 make_vla_data、render_vla_image、normalize_actions/denormalize_
 
 用 3 句回答：连续 vs 离散的取舍；动作 chunking/action horizon 如何影响控制频率与误差；扩散为何能建模多模态动作；数据对齐与归一化的坑；为什么动作 MSE 不够。阅读 OpenVLA（arXiv:2406.09246）重点看 VLM 动作 token 化、训练数据与评测；配套读 RT-1（2212.06817）、RT-2（2307.15818）、Diffusion Policy（2303.04137）、Octo（2405.12213）、$\pi_0$（2410.24164）。注意区分论文的离线指标和真实闭环成功率，不要把本课 2D 玩具结果外推到机器人。
 
-## 原始论文
+## 原始论文详解
 
-- **标题**：OpenVLA: An Open-Source Vision-Language-Action Model
-- **作者**：Moo Jin Kim 等（OpenVLA / Stanford 等）
-- **发表**：CoRL 2024（2024）
-- **arXiv**：[abs/2406.09246](https://arxiv.org/abs/2406.09246)
-- **PDF**：[arxiv.org/pdf/2406.09246](https://arxiv.org/pdf/2406.09246)
+> 本节内容来自 `paper/README.md`；先读论文详解，再对照论文原文。
+
+- 标题：OpenVLA: An Open-Source Vision-Language-Action Model
+- 作者：Moo Jin Kim 等（OpenVLA / Stanford 等）
+- 发表：CoRL 2024（2024）
+- arXiv：<https://arxiv.org/abs/2406.09246>
+- 本地英文原文：尚未下载（PDF 不提交到 Git；网络恢复后运行 `python scripts/fetch_assets.py --only embodied-vla --papers`）
+
+### 1. 研究背景与问题
+
+视觉-语言-动作（VLA）模型把视觉感知、语言指令和机器人动作统一到一个模型中。此前的机器人策略通常针对单一任务、单一机器人本体训练，数据效率和泛化能力有限；而视觉语言模型（VLM）虽然具备强大的语义理解，却不能直接输出机器人动作。RT-1、RT-2 等工作展示了用大规模机器人数据训练 VLA 的潜力，但 RT-2 等模型规模大、未开源，社区难以复现和微调。OpenVLA 要回答的是：能否训练一个开源的、7B 参数级别的 VLA，在多种机器人本体和任务上取得有竞争力的结果，并且能通过少量示范微调到新任务？论文的核心设计包括：以 Prismatic VLM 为骨干（Llama 2 7B + DINOv2 + SigLIP），把连续动作离散成 token，用 Open X-Embodiment 的约 97 万条机器人轨迹训练，并开源模型、代码和数据。论文还关心：动作应该如何 token 化？视觉编码器如何选择？微调需要多少示范？这些设计对成功率有什么影响？
+
+### 2. 核心贡献
+
+- 提出 OpenVLA：一个开源的 7B 参数 VLA，基于 Prismatic VLM（Llama 2 7B + DINOv2 + SigLIP），在约 97 万条机器人轨迹上训练。
+- 设计动作 token 化方案：把每个动作维度离散成 256 个 bin，用语言模型词表中的 token 表示，从而用自回归下一 token 预测训练 VLA。
+- 在多种机器人本体和任务上评测，报告 OpenVLA 以 7B 参数超过 55B 的 RT-2-X，并展示少量示范微调的能力。
+- 开源模型、代码和训练数据，降低 VLA 研究的门槛。
+- 分析视觉编码器、动作 token 化、训练数据规模和微调策略等设计选择的影响。
+
+### 3. 方法与结构
+
+OpenVLA 的输入是当前观测图像 $I_t$、语言指令 $l$ 和机器人本体状态（可选），输出是动作 $a_t$。模型骨干是 Prismatic VLM：视觉部分由 DINOv2 和 SigLIP 两个编码器组成，它们的特征拼接后经 projector 映射到语言模型；语言模型是 Llama 2 7B。动作表示是关键：连续动作 $a\in\mathbb{R}^{d_a}$ 的每一维被归一化到 $[-1,1]$，再离散成 256 个 bin：
+
+$$
+b_k = \left\lfloor \frac{a_k - a_{\min}}{a_{\max}-a_{\min}} \cdot 255 \right\rceil
+$$
+
+每个 bin 对应语言模型词表中的一个 token（论文使用词表中较少出现的 256 个 token 作为动作 token）。一个 7 维动作（如末端位移、旋转和夹爪）对应 7 个动作 token，模型用自回归方式依次预测这些 token。训练目标是标准的下一 token 交叉熵：
+
+$$
+\mathcal{L} = -\sum_{t=1}^{T}\log p_\theta(y_t \mid y_{<t}, I, l)
+$$
+
+其中 $y$ 是动作 token 序列。推理时，模型根据图像和指令生成动作 token，再反离散化成连续动作，交给机器人执行。OpenVLA 的训练数据来自 Open X-Embodiment（OXE），约 97 万条机器人轨迹，覆盖多种机器人本体和任务；训练时使用图像增强、动作归一化和多任务混合。微调时，论文使用 LoRA 在少量示范（约 10 到 150 条）上适配新任务，保持大部分预训练参数不变。数据流上，图像经 DINOv2/SigLIP 编码，与语言指令拼接后送入 Llama 2，模型输出动作 token；动作 token 被解码成机器人控制指令。与 RT-2 等模型相比，OpenVLA 的视觉编码器使用 DINOv2 + SigLIP 的组合，而不是单一的 ViT；动作 token 化使用固定的 256 bin，而不是连续回归或扩散。论文还讨论了动作 token 的顺序、bin 的数量、视觉编码器的选择对成功率的影响。
+
+### 4. 数据、训练与实验设置
+
+OpenVLA 的训练数据是 Open X-Embodiment 数据集中的约 97 万条机器人轨迹，覆盖多种机器人本体和任务。训练时，模型以图像、语言指令和动作 token 为输入输出，使用下一 token 预测损失；动作被归一化并离散成 256 个 bin。训练使用大规模 GPU 集群，模型参数量约 7B。评测分为两类：一是多任务评测，在多种机器人本体和任务上比较 OpenVLA 与 RT-2-X、Octo 等基线；二是微调评测，用少量示范（约 10 到 150 条）在新任务上微调，比较微调前后的成功率。基线包括 RT-2-X（55B）、Octo、以及针对单一任务训练的模仿学习策略。评测指标是任务成功率，任务涵盖抓取、放置、开关抽屉、堆叠等。论文还做了设计消融：视觉编码器（DINOv2 + SigLIP 与单一编码器）、动作 token 化（bin 数量、动作维度顺序）、训练数据规模、微调方式（全量微调与 LoRA）。需要说明，OpenVLA 的评测是真实机器人或仿真环境中的闭环任务，不是离线动作 MSE；课程 `impl/` 中的 2D 轨迹实验只是帮助理解连续/离散动作、action chunking 和扩散策略，不能当作 OpenVLA 的论文指标。
+
+### 5. 主要结果与证据
+
+论文报告 OpenVLA 在多种机器人本体和任务上取得了有竞争力的结果：以 7B 参数超过 55B 的 RT-2-X，论文报告在 29 个任务上绝对成功率提升约 16.5%，同时模型规模约为 RT-2-X 的七分之一。这个结果说明：大规模机器人数据 + 合适的视觉编码器 + 动作 token 化，可以在较小模型上取得强性能。微调实验显示，OpenVLA 可以用约 10 到 150 条示范通过 LoRA 适配新任务，成功率明显提升；这说明预训练 VLA 可以作为通用机器人策略的起点。消融实验显示：DINOv2 + SigLIP 的组合优于单一视觉编码器；动作 token 化的 bin 数量和动作维度顺序会影响成功率；训练数据规模和多样性对泛化很重要；LoRA 微调在少量示范下比全量微调更稳定。论文还展示了定性例子：OpenVLA 能够根据语言指令执行抓取、放置、开关等动作，并在不同机器人本体上迁移。失败案例包括：需要精细操作、长程规划、触觉反馈或超出训练分布的任务。总体证据链是“开源 7B VLA—大规模 OXE 训练—多本体评测—少量示范微调—设计消融”，支撑了论文的核心主张。
+
+### 6. 局限与影响
+
+OpenVLA 的局限包括：第一，动作离散化带来量化误差，256 个 bin 对高精度操作可能不够；第二，自回归生成动作 token 的推理速度较慢，难以满足高频控制；第三，训练数据以抓取/放置等桌面任务为主，对长程任务、精细操作、触觉和多模态反馈覆盖不足；第四，模型规模 7B 仍然较大，部署到机器人边缘设备需要量化或蒸馏；第五，评测主要在特定机器人本体和任务上，跨本体、跨场景泛化仍需验证；第六，动作 token 化依赖语言模型词表，动作空间变化时需要重新设计。影响方面，OpenVLA 是开源 VLA 的代表性工作，推动了社区对“开源机器人基础模型”的研究；后续工作（如 OpenVLA-OFT、$\pi_0$、Octo 等）在动作表示、推理速度、扩散/流匹配和长程任务上继续改进。它也提醒工程实践：VLA 的成功不仅取决于模型结构，还取决于数据质量、动作归一化、机器人本体差异和闭环评测；离线动作 MSE 不能替代真实闭环成功率。课程中把 OpenVLA 与 RT-1、RT-2、Diffusion Policy 放在一起，是为了让读者理解连续回归、离散 token、action chunking 和扩散策略在动作建模上的取舍。
+
+### 7. 阅读路线与思考题
+
+建议先读摘要和引言，理解 OpenVLA 的开源定位和 7B 规模；再读方法部分，写出视觉编码器、动作 token 化和训练目标；然后看 OXE 数据与评测设置，最后对照 RT-2-X、Octo 的结果和微调实验。阅读时把 OpenVLA 与 RT-1、RT-2、Diffusion Policy 对照：RT-1 用 Transformer 处理图像和动作，RT-2 把动作当文本 token，Diffusion Policy 用扩散模型建模多模态动作分布。思考题：为什么把连续动作离散成 token？bin 数量如何影响精度和序列长度？DINOv2 + SigLIP 的组合为什么比单一编码器好？少量示范微调为什么有效？自回归动作生成的推理速度如何影响闭环控制？动作 MSE 和闭环成功率为什么不是一回事？把这些问题与课程 `impl/` 中的 `VLAHead`、`make_teacher_chunks`、`build_quantile_bins`、`rollout_distance` 和 `diffusion_sample_actions` 对应起来，观察连续头、离散头、action chunking 和扩散分支的差异。扩展阅读见课程 README 的“扩展论文”和“官方资源”。
 
 ## 扩展论文
 
@@ -118,12 +164,12 @@ core.py 提供 make_vla_data、render_vla_image、normalize_actions/denormalize_
 
 ## 完成标准
 
-- [ ] 能合上论文讲清问题、核心方法、关键实验和局限，并在 notes.md 写出 5 句总结
+- [ ] 能对照本课 paper/README.md 的原始论文详解，讲清原始论文的问题、核心方法、关键实验和局限，并写出 5 句总结
 - [ ] 完成本课机制实现或诊断，留下可复跑的命令、测试或日志
 - [ ] 完成机制实验，至少做一个消融/对照，并保存一个失败样例
 - [ ] 做一次真实任务（若本课提供），报告指标、显存、延迟或吞吐
-- [ ] 在 notes.md 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
+- [ ] 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
 
 ## 导航
 
-[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：38 · 3D 视觉入门：NeRF、点云、Gaussian Splatting 与 3D-LLM](../38-3d-vision/README.md) · [下一站：40 · GUI Agent：屏幕理解、GUI Grounding 与长程操作 →](../40-gui-agent/README.md)
+[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [← 上一站：38 · 3D 视觉入门：NeRF、点云、Gaussian Splatting 与 3D-LLM](../38-3d-vision/README.md) · [下一站：40 · GUI Agent：屏幕理解、GUI Grounding 与长程操作 →](../40-gui-agent/README.md)

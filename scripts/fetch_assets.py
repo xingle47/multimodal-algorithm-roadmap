@@ -317,7 +317,7 @@ def write_weight_sources(slug: str, statuses: dict[str, str]) -> None:
 
 
 def ensure_paper_readme(slug: str, course: dict) -> None:
-    """Create a tracked reading page; PDF itself remains local/gitignored."""
+    """Create a placeholder detailed-paper page if missing; PDF remains local."""
     paper_dir = course_dir(slug) / "paper"
     paper_dir.mkdir(parents=True, exist_ok=True)
     readme = paper_dir / "README.md"
@@ -325,7 +325,7 @@ def ensure_paper_readme(slug: str, course: dict) -> None:
         return
     pdf = paper_dir / "paper.pdf"
     lines = [
-        f"# {course['topic']} · 论文原文",
+        f"# {course['topic']} · 原始论文详解",
         "",
         f"- 标题：{course['title']}",
         f"- 作者：{course['authors']}",
@@ -340,10 +340,7 @@ def ensure_paper_readme(slug: str, course: dict) -> None:
             f"`python scripts/fetch_assets.py --only {slug} --papers`）"
         )
     lines.append("")
-    lines.append("## 阅读提示")
-    lines.append("")
-    lines.append("- 先回答课程 README 中的问题，再把关键公式、数据流和实验对应到 `impl/`。")
-    lines.append("- 扩展论文、官方代码和更多资料见课程 README 的“扩展论文”和“官方资源”。")
+    lines.append("> 待补充：按 `docs/lab-guidelines.md` 的“原始论文详解”规范补齐 7 个 H2 小节和详细正文。")
     lines.append("")
     readme.write_text("\n".join(lines), encoding="utf-8")
 

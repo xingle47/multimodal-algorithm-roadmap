@@ -17,7 +17,7 @@
 - [机制实验运行结果](impl/results.md)
 - [本地参考代码](code)
 - [参考代码来源与许可](code/SOURCES.md)
-- [论文原文与阅读提示](paper/README.md)
+- [原始论文详解](paper/README.md)
 
 ## 为什么读它
 
@@ -109,13 +109,71 @@ $\to$ 对 16 个 token 求平均 $\to$ $(B,128)$ $\to$ $\mathrm{LayerNorm}$ $\to
 
 阅读 Qwen2-VL 原文（arXiv:2409.12191）时，先看 Naive Dynamic Resolution 和 M-RoPE 两节，再看视觉编码器/连接器如何处理可变分辨率，最后看视频、OCR 和评测设置。注意论文的模型规模和分数与本课 $32\times32$、16 个 token 的 toy 实验不是同一量级。读完后对照 Qwen2.5-VL（arXiv:2502.13923）的窗口注意力、动态 FPS 和绝对时间编码，说明“任意分辨率”路线下一步要解决什么问题。官方代码与权重见 QwenLM/Qwen2-VL；本课的 34.18% 只用于验证 M-RoPE 机制。
 
-## 原始论文
+## 原始论文详解
 
-- **标题**：Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution
-- **作者**：Peng Wang, Shuai Bai, Sinan Tan, Shijie Wang, Zhihao Fan, Jinze Bai 等（Qwen Team）
-- **发表**：arXiv preprint / 技术报告（2024）
-- **arXiv**：[abs/2409.12191](https://arxiv.org/abs/2409.12191)
-- **PDF**：[arxiv.org/pdf/2409.12191](https://arxiv.org/pdf/2409.12191)
+> 本节内容来自 `paper/README.md`；先读论文详解，再对照论文原文。
+
+- 标题：Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution
+- 作者：Peng Wang, Shuai Bai, Sinan Tan, Shijie Wang, Zhihao Fan, Jinze Bai 等（Qwen Team）
+- 发表：arXiv preprint / 技术报告（2024）
+- arXiv：<https://arxiv.org/abs/2409.12191>
+- 本地英文原文：`paper.pdf`（已下载；PDF 不提交到 Git）
+
+### 1. 研究背景与问题
+
+Qwen2-VL 是 Qwen-VL 的第二代模型。上一代 Qwen-VL 采用固定 $448\times448$ 输入、固定 256 个可学习 query 压缩视觉特征；这种“固定分辨率、固定视觉 token 数”的范式便于批处理，却在两个方向受限：高分辨率图像的小物体、小字和密集文档在缩放中被压掉细节；任意长宽比的图像需要被拉伸、填充或切 tile，前者变形后者割裂内容。论文指出，大多数 LVLM 都把图像编码到固定分辨率（如 $224\times224$）或先缩放再填充，视觉编码器也多是静态冻结的 CLIP 类模型，难以处理复杂推理和细粒度细节；即便近期工作开始微调 ViT，分辨率适配仍是问题。
+
+另一个问题是视频。现实世界是三维且随时间变化的，而现有模型多把视频当作独立模态或简单图像序列，用一维位置编码表示位置，无法同时建模时间、行、列；视频数据、图像数据和文本数据的训练比例也缺少系统研究。论文因此要同时实现：按图像原始长宽比和分辨率产生可变数量的视觉 token；在整个语言模型中对文本、图像和视频统一做时空位置编码；把图像和视频放在同一训练框架中；并研究 2B、7B、72B 三个规模和训练数据量的扩展规律。
+
+### 2. 核心贡献
+
+第一，提出 Naive Dynamic Resolution：ViT 移除绝对位置嵌入、改用 2D-RoPE，图像按原始长宽比缩放到 patch 大小的整数倍后直接编码，得到与分辨率成正比的动态视觉 token 数；再用 MLP 将 $2\times2$ 相邻视觉 token 合并成一个，兼顾动态分辨率与上下文效率。第二，提出 M-RoPE（Multimodal Rotary Position Embedding）：把旋转位置编码分解为时间、高度、宽度三个分量；文本三个分量取同一位置 ID，功能等价于 1D-RoPE，图像的时间 ID 保持常数、高度和宽度按 token 位置变化，视频的时间 ID 按帧递增。第三，提出图像与视频统一的理解框架：视频按每秒 2 帧采样，使用两层 3D 卷积把相邻两帧打包成 3D tube，并将每段视频限制在 16384 个 token 内；图像被当作两个相同帧处理，从而共享同一套视觉编码和位置编码。第四，给出 2B、7B、72B 三个规模并使用 1.4T 训练 token，研究模型规模与数据规模的缩放，并在图像、OCR、文档、图表、数学、视觉定位和视频等基准上验证。论文还完善了特殊 token 与数据格式：用 `<|vision_start|>`/`<|vision_end|>` 标记视觉内容，用 `<|object_ref_start|>`/`<|object_ref_end|>` 与 `<|box_start|>`/`<|box_end|>` 表示指代和边界框，用 ChatML 组织多轮对话；Qwen2-VL 还支持多语言 OCR 和作为视觉 Agent 进行多步操作。
+
+### 3. 方法与结构
+
+视觉编码器约 675M 参数，初始化自 DFN 的 ViT，patch 大小 14。为支持任意分辨率，ViT 去掉固定绝对位置嵌入，改用 2D-RoPE 编码行、列位置；输入图像按原始长宽比缩放，使高、宽都是 28 的整数倍（28 来自 patch 14 乘 2 倍合并）。设缩放后高宽为 $H'$、$W'$，合并后的视觉 token 数约为
+
+$$
+N_{\text{vis}}=\frac{1}{4}\cdot\frac{H'}{14}\cdot\frac{W'}{14}=\frac{H'W'}{28^2}
+$$
+
+例如 $224\times224$ 图像经 ViT 得到 $16\times16=256$ 个 patch 特征，合并后为 64 个视觉 token，加上两个特殊 token 共 66 个。推理时不同分辨率的图像可以打包进同一序列，并通过控制打包长度限制显存；训练时同样按原始分辨率动态采样。合并后的视觉 token 与文本 token 拼接，视觉段首尾加 `<|vision_start|>` 和 `<|vision_end|>`。
+
+M-RoPE 是语言模型侧的统一位置编码。标准 RoPE 对位置 $p$ 和维度对 $i$ 使用旋转角 $p\omega_i$；M-RoPE 把 head 维度分成时间、高度、宽度三组，分别用 $p_t$、$p_h$、$p_w$ 生成旋转角：
+
+$$
+\theta_i^t=p_t\omega_i,\qquad \theta_i^h=p_h\omega_i,\qquad \theta_i^w=p_w\omega_i
+$$
+
+对 $Q/K$ 的对应维度做旋转后计算注意力，$V$ 不旋转。文本 token 的三个坐标取相同位置 ID，因此等价于普通 1D-RoPE；图像 token 的 $p_t$ 为常数、$p_h$ 与 $p_w$ 由 token 在图像中的行、列决定；视频 token 的 $p_t$ 随帧递增，$p_h$、$p_w$ 由空间位置决定。多模态混合输入时，每一模态的位置编号从上一模态最大位置 ID 加一开始，保证跨模态的相对位置可区分。图像的时间 ID 固定为常数并不是没有时间维度，而是图像本身不提供帧间变化；视频的时间 ID 递增才让注意力依赖帧间相对时间。
+
+视频和图像共享编码器。视频每秒采样 2 帧，相邻两帧在空间上被两层 3D 卷积处理成 3D tube，相当于在 patch 维度合并时间信息，从而在不线性增加 token 数的情况下处理更多帧；训练时每个视频总 token 数限制为 16384，图像则复制成两个相同帧以保持格式一致。视觉编码器的 MLP 合并器把每 $2\times2$ 个相邻 patch 特征拼接后投影成 LLM 维度的一个 token。
+
+训练分三阶段。第一阶段只训练 ViT，使用约 600B token 的图文数据，主要学习图像-文本关系、OCR 和图像分类等基础能力；语言模型初始化自 Qwen2，ViT 初始化自 DFN。第二阶段解冻全部参数，再使用约 800B 与图像相关的 token 进行多任务训练，数据包括图文对、OCR、交错图文文章、VQA、视频对话和图像知识等，两阶段累计约 1.4T token，训练时只对文本 token 计算监督（图像 token 不产生损失）。第三阶段冻结 ViT，仅用指令数据微调语言模型，指令数据覆盖纯文本对话、图像问答、文档解析、多图比较、视频理解和 Agent 交互，并以 ChatML 格式组织。数据中的边界框坐标归一化到 $[0,1000)$，写成字符串并用 `box_start`/`box_end` 包裹；指代区域用 `object_ref_start`/`object_ref_end` 标记。Agent 轨迹把 UI 操作、机器人控制、游戏和导航等建模为序列决策，模型按系统提示中的动作定义输出动作。
+
+### 4. 数据、训练与实验设置
+
+Qwen2-VL 使用三种规模：2B、7B、72B，视觉编码器统一约 675M 参数，语言模型分别为约 1.5B、7.6B、72B；多模态预训练累计约 1.4T token，其中第一阶段约 600B、第二阶段新增约 800B。训练数据来自清洗后的网页、开源数据集和合成数据，截止时间为 2023 年 6 月；类型包括图像-文本对、OCR 数据、交错图文文章、VQA 数据、视频对话、图像知识和指令数据，视频训练中每段视频最多 16384 个 token。指令微调阶段使用 ChatML，覆盖纯文本对话、图像问答、文档解析、多图比较、视频理解、视频流对话和 Agent 交互。
+
+评测覆盖广泛任务：OCR 与文档理解使用 DocVQA、InfoVQA、ChartQA、TextVQA、AI2D、OCRBench、MTVQA 等；综合理解与推理使用 MMMU、MMBench、MMStar、HallusionBench、MathVista 等；视觉定位使用 RefCOCO、RefCOCO+、RefCOCOg；视频理解使用 MVBench、PerceptionTest、EgoSchema、Video-MME（包含最长约一小时的视频）等。对比模型包括 Qwen-VL、其他开源 LVLM 以及 GPT-4o、Claude 3.5 Sonnet 等领先模型。训练细节包括 DFN ViT 初始化、Qwen2 初始化语言模型、三阶段训练、动态分辨率采样、每秒 2 帧的视频采样、视频 16384 token 限制、图像视为两帧、2D-RoPE 与 M-RoPE；消融实验围绕图像动态分辨率、M-RoPE、最小/最大像素预算和模型规模展开。
+
+### 5. 主要结果与证据
+
+Qwen2-VL 的主要结论是：Qwen2-VL-72B 在多个多模态基准上达到与 GPT-4o、Claude 3.5 Sonnet 和 Gemini 1.5 Pro 等领先模型可比的水平，显著优于此前开源通用模型；在 DocVQA、InfoVQA、RealWorldQA、MTVQA 等文本/文档与多语言评测上取得领先或具竞争力的结果。2B 和 7B 版本在各自规模上同样表现突出，展示了模型和数据规模扩展带来的增益。OCR 与文档、图表问答的结果尤其说明动态分辨率和较高有效分辨率对文字、表格和公式理解的重要性；视觉定位实验显示文本化坐标接口在 RefCOCO/+/g 上具备强能力；视频实验则显示图像与视频统一建模能在 Video-MME、MVBench、EgoSchema 等基准上处理长视频。
+
+消融方面，论文比较了动态分辨率与固定分辨率：在固定分辨率下把图像调整到不同预设 token 数，没有一种固定设置能在所有基准上最优，而动态分辨率在平均 token 数更少的情况下取得顶层结果；像素预算也有影响，最小像素（论文使用约 $100\times28\times28$）过低会限制细节，过高则增加成本并可能在 OCRBench 这类包含小尺寸图像的基准上带来问题。M-RoPE 与 1D-RoPE 的对比中，M-RoPE 在多个下游任务上取得更好结果；在视频长度外推上，模型训练时每个视频最多 16384 个 token，但使用 M-RoPE 的 72B 模型在 Video-MME 中等长度视频上即使推理长度增加到约 80K token 仍表现稳健。论文还展示了动态分辨率、M-RoPE 和多图/文档/OCR 的定性案例。
+
+### 6. 局限与影响
+
+Qwen2-VL 的局限首先来自动态分辨率的工程代价：视觉 token 数随图像大小变化，打包、批处理和显存管理比固定分辨率复杂；最大像素预算仍限制极高分辨率图像，最小像素预算过低损失细节、过高则可能在包含小图/公式的 OCR 任务上产生偏移。其次，$2\times2$ token 合并虽然降低计算量，但极小目标、细笔画和密集文字在合并后仍可能丢失。第三，视频建模采用每秒 2 帧采样和每段视频 16384 token 限制，快速动作或长时事件可能被帧采样漏掉；时间坐标在 Qwen2-VL 中与帧数相关，并不直接对应真实时间间隔，因此不同帧率、不同时长视频的时间语义需要进一步校正。第四，M-RoPE 把 head 维度分给 $t$、$h$、$w$ 三个分量，分段方式可能带来频率分布不均；ViT 仍以全图注意力为主（Qwen2.5-VL 才加入窗口注意力优化效率），高分辨率编码成本高。最后，模型仍可能产生 OCR 错误、定位偏差与幻觉。
+
+影响方面，Naive Dynamic Resolution 与 M-RoPE 成为 Qwen 系列后续模型的基础：Qwen2.5-VL 延续动态分辨率与 M-RoPE，并加入窗口注意力、动态 FPS、绝对时间编码和 QwenVL HTML；Qwen3-VL 则用 interleaved-MRoPE 改善频率分配、用 DeepStack 引入多层视觉特征、用文本时间戳对齐替代绝对时间位置编码。更广泛地，Qwen2-VL 证明了不靠切 tile 或固定 query 压缩，也可以让模型按原始比例处理任意分辨率图像，并把图像和视频统一到一套位置编码中。这套设计对开源 VLM 的工程实践影响很大。
+
+### 7. 阅读路线与思考题
+
+阅读技术报告时，先看摘要与引言，理解固定分辨率、tile 切分和 1D 位置编码各自的问题；再读 Naive Dynamic Resolution，确认 ViT 去掉绝对位置编码并用 2D-RoPE、patch 对齐到 28 的倍数、$2\times2$ 合并以及 `<|vision_start|>`/`<|vision_end|>` 的用法；随后读 M-RoPE，明确文本、图像、视频三者的 $t,h,w$ 坐标如何取值；再看 3D 卷积、两帧打包、每秒 2 帧和 16384 token 的视频设置；接着读三阶段训练中的数据、token 数与指令格式；最后读 OCR/文档/数学/定位/视频的结果和动态分辨率、M-RoPE 消融。阅读时把论文的 675M ViT、2B/7B/72B 和 1.4T token 与课程在 $32\times32$ 图像、16 个 token、2 层 M-RoPE block 上的实验分开。
+
+思考题：1）Naive Dynamic Resolution 如何去掉固定分辨率，为什么用 2D-RoPE 而不是固定绝对位置嵌入？2）为什么把视觉 token 压缩到约四分之一，什么情况下会损失小字或小目标？3）M-RoPE 的文本、图像、视频在 $t$、$h$、$w$ 上分别如何赋值，为什么文本可以退化为 1D-RoPE？4）图像时间 ID 为常数代表什么，视频时间 ID 递增又代表什么？5）多模态序列中不同模态的位置 ID 为什么要从上一模态最大 ID 加一开始？6）3D 卷积和“图像当两帧”怎样统一图像与视频？7）视频采样 2 fps、每段最多 16384 token 对长视频和快速动作分别有什么影响？8）动态分辨率为什么需要最小/最大像素预算，预算如何影响 OCRBench 与普通 VQA？9）M-RoPE 的长度外推为什么能让训练 16K 的模型在 80K 推理长度上保持效果？10）Qwen2.5-VL 为什么要给 ViT 加窗口注意力，并把 Qwen2-VL 的帧数时间 ID 改为绝对时间？11）如果把 Qwen2-VL 用于长文档或视频问答，你会怎样设计分辨率、帧率、token 预算和评测？
 
 ## 官方资源
 
@@ -142,12 +200,12 @@ $\to$ 对 16 个 token 求平均 $\to$ $(B,128)$ $\to$ $\mathrm{LayerNorm}$ $\to
 
 ## 完成标准
 
-- [ ] 能合上论文讲清问题、核心方法、关键实验和局限，并在 notes.md 写出 5 句总结
+- [ ] 能对照本课 paper/README.md 的原始论文详解，讲清原始论文的问题、核心方法、关键实验和局限，并写出 5 句总结
 - [ ] 完成本课机制实现或诊断，留下可复跑的命令、测试或日志
 - [ ] 完成机制实验，至少做一个消融/对照，并保存一个失败样例
 - [ ] 做一次真实任务（若本课提供），报告指标、显存、延迟或吞吐
-- [ ] 在 notes.md 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
+- [ ] 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
 
 ## 导航
 
-[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：45 · Qwen-VL](../45-qwen-vl/README.md) · [下一站：47 · Qwen2.5-VL →](../47-qwen2.5-vl/README.md)
+[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [← 上一站：45 · Qwen-VL](../45-qwen-vl/README.md) · [下一站：47 · Qwen2.5-VL →](../47-qwen2.5-vl/README.md)

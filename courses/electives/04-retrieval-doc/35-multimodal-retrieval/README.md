@@ -19,7 +19,7 @@
 - [机制实验运行结果](impl/results.md)
 - [本地参考代码](code)
 - [参考代码来源与许可](code/SOURCES.md)
-- [论文原文与阅读提示](paper/README.md)
+- [原始论文详解](paper/README.md)
 
 ## 为什么读它
 
@@ -78,13 +78,59 @@ core.py 的关键函数：l2_normalize、info_nce_from_scores、info_nce_loss、
 
 回答：bi/cross/late 的成本与效果差异；in-batch、hard negative、蒸馏各做什么；R@K/MRR/nDCG 衡量什么；多向量存储怎么估算；RAG 引用与拒答怎么设计；如何定位召回还是生成问题。读 DPR（arXiv:2004.04906）时关注双塔与负例采样；读 ColBERT/ColBERTv2（2004.12832、2112.01488）时关注 MaxSim 与压缩；读 RAG（2005.11401）时关注生成器如何融合检索证据；第 36 课把 late interaction 用到文档页图像。
 
-## 原始论文
+## 原始论文详解
 
-- **标题**：Dense Passage Retrieval for Open-Domain Question Answering
-- **作者**：Vladimir Karpukhin 等
-- **发表**：EMNLP 2020（2020）
-- **arXiv**：[abs/2004.04906](https://arxiv.org/abs/2004.04906)
-- **PDF**：[arxiv.org/pdf/2004.04906](https://arxiv.org/pdf/2004.04906)
+> 本节内容来自 `paper/README.md`；先读论文详解，再对照论文原文。
+
+- 标题：Dense Passage Retrieval for Open-Domain Question Answering
+- 作者：Vladimir Karpukhin 等
+- 发表：EMNLP 2020（2020）
+- arXiv：<https://arxiv.org/abs/2004.04906>
+- 本地英文原文：尚未下载（PDF 不提交到 Git；网络恢复后运行 `python scripts/fetch_assets.py --only multimodal-retrieval --papers`）
+
+### 1. 研究背景与问题
+
+开放域问答（open-domain QA）要求系统从大规模文档库中找出能回答问题的段落，再由阅读器抽取答案。传统做法是“稀疏检索 + 阅读器”：用 BM25 等词项匹配方法召回候选段落，再用 BERT 等模型阅读。BM25 依赖词面重叠，难以处理同义改写、语义匹配和跨词表达；而用神经网络直接对 query-passage 打分又面临效率问题：如果对每个候选都跑一次 cross-encoder，查询时需要对全库做大量 Transformer 前向，成本不可接受。DPR（Dense Passage Retrieval）要回答的是：能否用稠密向量做高效检索，同时保持甚至超过 BM25 的召回质量？论文的核心思路是双塔（bi-encoder）：用两个独立的 BERT 编码器分别编码问题和段落，取 [CLS] 表示做点积，段落向量可以离线预计算，查询时只需与全库向量做内积。这样既保留了神经语义匹配的能力，又把在线检索成本降到向量内积级别。论文还关心训练数据与负例采样：如何用有限的问题-段落对训练出好的稠密检索器。
+
+### 2. 核心贡献
+
+- 提出 DPR：用两个 BERT 编码器分别编码问题和段落，以点积作为相关性分数，实现高效的双塔稠密检索。
+- 设计训练方案：使用问题-正段落对、BM25 难负例和 batch 内负例，采用对比式负对数似然损失；证明难负例对稠密检索训练很重要。
+- 在大规模开放域问答数据集上系统比较 DPR 与 BM25，并分析检索器与阅读器的端到端效果。
+- 使用 FAISS 等向量索引实现高效检索，使稠密检索在百万级段落库上可行。
+- 通过消融分析 in-batch negatives、BM25 negatives、训练数据规模和段落长度等因素的影响。
+
+### 3. 方法与结构
+
+DPR 的结构是标准的双塔。设问题为 $q$，段落为 $p$，问题编码器 $E_Q$ 和段落编码器 $E_P$ 都是 BERT-base，取 [CLS] 位置的输出作为表示：
+
+$$
+v_q = E_Q(q) \in \mathbb{R}^{d}, \qquad v_p = E_P(p) \in \mathbb{R}^{d}
+$$
+
+相关性分数为内积 $s(q,p)=v_q^\top v_p$。检索时，所有段落的 $v_p$ 离线编码并存入向量索引；给定查询，计算 $v_q$ 与库中向量的内积，取 top-$k$。训练时，对一个 batch 中的 $B$ 个问题，每个问题有一个正段落和若干负段落；把 batch 内其他问题的正段落也当作负例（in-batch negatives），再额外加入 BM25 检索出的难负例。损失为：
+
+$$
+\mathcal{L} = -\frac{1}{B}\sum_{i=1}^{B}\log \frac{\exp(s(q_i,p_i^+)/\tau)}{\exp(s(q_i,p_i^+)/\tau)+\sum_{j\in\mathcal{N}_i}\exp(s(q_i,p_j^-)/\tau)}
+$$
+
+其中 $\mathcal{N}_i$ 包含 in-batch 负例和 BM25 难负例，$\tau$ 是温度。这个损失让正例分数高于所有负例。论文发现，仅用随机负例效果有限，加入 BM25 难负例能显著提升检索质量；in-batch negatives 则在不增加编码成本的情况下扩大负例数量。DPR 的段落编码器与问题编码器参数不共享（或共享初始化但分别训练），这样问题与段落可以学习不同的表示。检索阶段用 FAISS 做近似最近邻，支持大规模段落库。与 cross-encoder 相比，DPR 的在线成本是“编码查询 + 向量内积”，而不是“对每个候选跑一次 Transformer”；与 BM25 相比，DPR 能利用语义相似性，但需要训练数据和向量索引。论文还讨论了段落长度、batch size、负例数量和训练轮数的影响。
+
+### 4. 数据、训练与实验设置
+
+DPR 的训练数据来自多个开放域问答数据集：Natural Questions（NQ）、TriviaQA、WebQuestions、CuratedTREC 和 SQuAD。每个问题配有一个正段落（包含答案的段落），负例来自 BM25 检索结果和 batch 内其他问题的正段落。训练时使用 BERT-base，batch size 为 128，使用 Adam 优化器；每个问题通常配 1 个 BM25 负例，加上 batch 内负例，负例总数可达百余个。论文还比较了不同的负例策略：随机负例、BM25 负例、in-batch 负例，以及它们的组合。评测分为检索评测和端到端问答评测：检索评测用 top-$k$ 检索准确率（正段落是否出现在前 $k$ 个结果中），端到端评测用 Exact Match（EM）等指标，把 DPR 检索到的段落交给 BERT 阅读器抽取答案。基线包括 BM25、BM25 + 神经重排、以及当时的稠密检索方法。论文还报告了不同训练数据规模、不同段落长度和不同索引方式的结果，用来分析 DPR 的泛化能力。需要说明，DPR 是文本检索论文，本课程把它作为多模态 RAG 的检索基础；课程 `impl/` 中的 bi-encoder、MaxSim 和 ToyReader 是教学简化，不是 DPR 的实验设置。
+
+### 5. 主要结果与证据
+
+论文的核心结果是：DPR 在多个开放域问答数据集上的检索质量显著优于 BM25。以 top-20 检索准确率为例，DPR 在 NQ、TriviaQA、WebQuestions、CuratedTREC 上都有大幅提升，而在 SQuAD 上 BM25 仍然更强，说明稠密检索并非在所有数据分布上都占优。端到端问答方面，DPR 检索器配合 BERT 阅读器在 NQ、TriviaQA 等数据集上取得了当时领先的 EM 结果，验证了“更好的检索能带来更好的问答”。消融实验显示：加入 BM25 难负例比只用随机负例明显更好；in-batch negatives 能有效扩大负例数量；训练数据越多，检索器泛化越好；段落长度也会影响结果。论文还分析了 DPR 的失败案例：有些问题需要多跳推理或精确匹配实体，稠密检索可能召回语义相近但不含答案的段落；有些数据集（如 SQuAD）的问题与段落分布更适合词项匹配。这些证据共同说明：稠密检索的优势在于语义匹配和离线索引效率，但它不是 BM25 的全面替代，实际系统常把两者结合或做重排。DPR 的检索器与阅读器是分开训练的，端到端效果还取决于阅读器对候选段落的利用能力。
+
+### 6. 局限与影响
+
+DPR 的局限包括：第一，双塔结构把问题和段落独立编码，无法建模细粒度的词级交互，面对需要精确匹配、数字、实体名或长段落推理的问题时可能不如 cross-encoder；第二，训练依赖问题-正段落对，标注成本高，且负例采样策略对结果影响很大；第三，稠密向量索引的存储和更新成本高于倒排索引，段落库频繁更新时需要重新编码；第四，DPR 的评测主要在英文开放域问答上，跨语言、跨领域和多模态场景需要额外适配。影响方面，DPR 是稠密检索的代表性工作，推动了后续的 ColBERT（late interaction）、ANCE（难负例挖掘）、RAG（检索增强生成）等方向；它确立的“双塔编码 + 对比学习 + 难负例”范式，成为现代向量检索的基础。对多模态 RAG 而言，DPR 提供了“先召回、再生成”的检索器设计思路，但文档页面、图像和表格的检索需要新的编码方式，这正是 ColPali 等后续工作要解决的问题。课程中把 DPR 与 ColBERT、ColPali 放在一起，是为了让读者理解 bi-encoder、cross-encoder 和 late interaction 在成本与效果上的取舍。
+
+### 7. 阅读路线与思考题
+
+建议先读摘要和引言，理解“稠密检索为什么需要双塔”和“BM25 的局限”；再读方法部分，写出问题编码器、段落编码器、内积分数和对比损失；然后看负例采样与训练细节，最后对照检索和端到端问答结果。阅读时把 DPR 与 BM25、ColBERT、RAG 对照：BM25 是稀疏词项匹配，ColBERT 保留 token 级多向量，RAG 把检索器与生成器联合起来。思考题：为什么 DPR 要用两个独立的编码器？如果共享编码器会怎样？in-batch negatives 和 BM25 难负例各自解决什么问题？为什么 SQuAD 上 BM25 可能更好？DPR 的 top-$k$ 检索准确率与端到端 EM 之间是什么关系？在多模态 RAG 中，DPR 的双塔思想如何迁移到页面图像？把这些问题与课程 `impl/` 中的 `BiEncoder`、`info_nce_loss`、`maxsim_matrix` 和 `ToyReader` 对应起来，注意区分论文的文本检索设置与课程的合成多模态设置。扩展阅读见课程 README 的“扩展论文”和“官方资源”。
 
 ## 扩展论文
 
@@ -123,12 +169,12 @@ core.py 的关键函数：l2_normalize、info_nce_from_scores、info_nce_loss、
 
 ## 完成标准
 
-- [ ] 能合上论文讲清问题、核心方法、关键实验和局限，并在 notes.md 写出 5 句总结
+- [ ] 能对照本课 paper/README.md 的原始论文详解，讲清原始论文的问题、核心方法、关键实验和局限，并写出 5 句总结
 - [ ] 完成本课机制实现或诊断，留下可复跑的命令、测试或日志
 - [ ] 完成机制实验，至少做一个消融/对照，并保存一个失败样例
 - [ ] 做一次真实任务（若本课提供），报告指标、显存、延迟或吞吐
-- [ ] 在 notes.md 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
+- [ ] 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
 
 ## 导航
 
-[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：34 · 长视频理解：视觉 token 压缩、时间定位与长上下文](../../03-video/34-long-video-understanding/README.md) · [下一站：36 · ColPali →](../36-colpali/README.md)
+[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [← 上一站：34 · 长视频理解：视觉 token 压缩、时间定位与长上下文](../../03-video/34-long-video-understanding/README.md) · [下一站：36 · ColPali →](../36-colpali/README.md)

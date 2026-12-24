@@ -2,7 +2,7 @@
 
 The sequential downloader is too slow on the available connection. This
 script reuses fetch_assets.download_paper and only parallelizes the network
-requests; it still writes one paper.pdf and one paper/README.md per course.
+requests; it downloads one paper.pdf and only fills a missing paper/README.md placeholder.
 """
 
 from __future__ import annotations

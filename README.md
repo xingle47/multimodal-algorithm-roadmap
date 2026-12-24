@@ -20,7 +20,7 @@
 2. 跑 `python scripts/prepare_datasets.py`，准备 Tiny Shakespeare、CIFAR-10 子集等本地小数据。
 3. 打开 [课程总览](courses/README.md) 和 [学习路线](docs/learning-path.md)，按阶段前进。
 4. 每门课先读课程 README 的“知识点与原理讲解”（源文件 `lecture.md`），再看 `impl/README.md`，跑 `impl/run.py`（第 01 课是 `impl/diagnostic.py`），最后读论文和官方参考代码。
-5. 每门课必须完成 `real_practice` 中的真实任务或在自己的项目里做等价实验，然后把证据写进 `notes.md` 和 [学习进度](PROGRESS.md)。
+5. 每门课必须完成 `real_practice` 中的真实任务或在自己的项目里做等价实验，然后把证据、命令和指标整理进项目记录，并更新 [学习进度](PROGRESS.md)。
 
 ## 路线概览
 
@@ -62,7 +62,7 @@
 
 ## 每门课的固定流程
 
-1. 先读 `lecture.md` 的知识点与原理讲解（课程 README 已内嵌），能合上复述核心公式与数据流。
+1. 先读课程 README 的“知识点与原理讲解”（`lecture.md`）和“原始论文详解”（`paper/README.md`），能合上复述核心问题、公式与数据流。
 2. 看本课 `impl/README.md`，把数据和张量流画出来。
 3. 跑 `impl/run.py` 或 `impl/diagnostic.py`，对照 `impl/results.md` 复现一次。
 4. 读论文和扩展论文，把公式、实现、实验三者对齐。
@@ -146,7 +146,7 @@ python scripts/build_course.py
 python scripts/check_repo.py
 ```
 
-这会重新生成所有课程 README、课程总览和进度表；不会覆盖已有的 `notes.md` 个人笔记。
+这会重新生成所有课程 README、课程总览和进度表；不会覆盖 `lecture.md`、`paper/README.md` 等课程源文件。
 
 ## 资源说明
 

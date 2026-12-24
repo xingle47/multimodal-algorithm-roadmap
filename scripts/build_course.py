@@ -4,8 +4,7 @@
     python scripts/build_course.py
 
 生成内容：
-- 每门课 README.md；
-- 仅新建缺失的 notes.md，不覆盖已有个人笔记；
+- 每门课 README.md（内嵌 lecture.md 与 paper/README.md）；
 - courses/README.md、根 README.md、PROGRESS.md。
 
 分层、必修/选修、阶段描述由 scripts/curriculum.py 决定。
@@ -51,6 +50,19 @@ def relative_link(from_dir: str, to_path: str) -> str:
     return posixpath.relpath(to_path, from_dir)
 
 
+def demote_headings(text: str) -> str:
+    """Demote Markdown headings by one level when embedding."""
+    lines: list[str] = []
+    in_fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+        if not in_fence and line.startswith("#"):
+            line = "#" + line
+        lines.append(line)
+    return chr(10).join(lines)
+
+
 def render_course(index: int, course: dict) -> str:
     slug = course["slug"]
     title = course["title"]
@@ -68,6 +80,14 @@ def render_course(index: int, course: dict) -> str:
         if lecture_lines and lecture_lines[0].startswith("# "):
             lecture_lines = lecture_lines[1:]
         lecture_body = "\n".join(lecture_lines).strip()
+
+    paper_body = ""
+    paper_path = directory / "paper" / "README.md"
+    if paper_path.exists():
+        paper_lines = paper_path.read_text(encoding="utf-8").strip().splitlines()
+        if paper_lines and paper_lines[0].startswith("# "):
+            paper_lines = paper_lines[1:]
+        paper_body = chr(10).join(paper_lines).strip()
 
     lines: list[str] = []
     lines.append(f"# {course_code(course)} · {course['topic']}")
@@ -98,7 +118,7 @@ def render_course(index: int, course: dict) -> str:
         ("impl/results.md", "机制实验运行结果"),
         ("code", "本地参考代码"),
         ("code/SOURCES.md", "参考代码来源与许可"),
-        ("paper/README.md", "论文原文与阅读提示"),
+        ("paper/README.md", "原始论文详解"),
     ):
         if (directory / relative).exists():
             materials.append((relative, label))
@@ -120,14 +140,22 @@ def render_course(index: int, course: dict) -> str:
         lines.append("")
         lines.append(lecture_body)
         lines.append("")
-    lines.append("## 原始论文")
-    lines.append("")
-    lines.append(f"- **标题**：{title}")
-    lines.append(f"- **作者**：{course['authors']}")
-    lines.append(f"- **发表**：{course['venue']}（{course['year']}）")
-    lines.append(f"- **arXiv**：{link_text('abs/' + arxiv, 'https://arxiv.org/abs/' + arxiv)}")
-    lines.append(f"- **PDF**：{link_text('arxiv.org/pdf/' + arxiv, 'https://arxiv.org/pdf/' + arxiv)}")
-    lines.append("")
+    if paper_body:
+        lines.append("## 原始论文详解")
+        lines.append("")
+        lines.append("> 本节内容来自 `paper/README.md`；先读论文详解，再对照论文原文。")
+        lines.append("")
+        lines.append(demote_headings(paper_body))
+        lines.append("")
+    else:
+        lines.append("## 原始论文")
+        lines.append("")
+        lines.append(f"- **标题**：{title}")
+        lines.append(f"- **作者**：{course['authors']}")
+        lines.append(f"- **发表**：{course['venue']}（{course['year']}）")
+        lines.append(f"- **arXiv**：{link_text('abs/' + arxiv, 'https://arxiv.org/abs/' + arxiv)}")
+        lines.append(f"- **PDF**：{link_text('arxiv.org/pdf/' + arxiv, 'https://arxiv.org/pdf/' + arxiv)}")
+        lines.append("")
 
     readings = course.get("readings") or []
     if readings:
@@ -167,11 +195,11 @@ def render_course(index: int, course: dict) -> str:
     lines.append("## 完成标准")
     lines.append("")
     criteria = course.get("criteria") or [
-        "能合上论文讲清问题、核心方法、关键实验和局限，并在 notes.md 写出 5 句总结",
+        "能对照本课 paper/README.md 的原始论文详解，讲清原始论文的问题、核心方法、关键实验和局限，并写出 5 句总结",
         "完成本课机制实现或诊断，留下可复跑的命令、测试或日志",
         "完成机制实验，至少做一个消融/对照，并保存一个失败样例",
         "做一次真实任务（若本课提供），报告指标、显存、延迟或吞吐",
-        "在 notes.md 写下 1 个仍未解决的问题和 1 个可迁移到项目的点",
+        "写下 1 个仍未解决的问题和 1 个可迁移到项目的点",
     ]
     for item in criteria:
         lines.append(f"- [ ] {item}")
@@ -181,7 +209,6 @@ def render_course(index: int, course: dict) -> str:
     nav: list[str] = [
         f"[返回课程总览]({relative_link(course_dir, 'courses/README.md')})",
         f"[学习进度]({relative_link(course_dir, 'PROGRESS.md')})",
-        "[本课笔记](notes.md)",
     ]
     if prev_course:
         nav.append(
@@ -198,44 +225,7 @@ def render_course(index: int, course: dict) -> str:
     return "\n".join(lines)
 
 
-def render_notes(course: dict) -> str:
-    return "\n".join(
-        [
-            f"# {course['topic']} 学习笔记",
-            "",
-            f"> 课程：`{course_code(course)}`｜论文：**{course['title']}**",
-            "",
-            "## 1. 一句话总结",
-            "",
-            "",
-            "## 2. 问题、动机与贡献",
-            "",
-            "",
-            "## 3. 架构/方法",
-            "",
-            "",
-            "## 4. 数据、训练目标与实验",
-            "",
-            "",
-            "## 5. 我自己的实验记录",
-            "",
-            "- 环境：",
-            "- 命令：",
-            "- 指标：",
-            "- 失败样例：",
-            "- 显存 / 延迟：",
-            "",
-            "## 6. 消融/对照",
-            "",
-            "",
-            "## 7. 可迁移到我的项目吗",
-            "",
-            "",
-            "## 8. 仍未解决的问题",
-            "",
-            "",
-        ]
-    )
+
 
 
 def stage_count_text(stage: dict) -> str:
@@ -268,7 +258,7 @@ def render_courses_index() -> str:
         "## 怎么读",
         "",
         "1. **先诊断**：先完成第 01 课（基础诊断）。诊断通过就直接进入第 02 课；不通过先按 [foundations.md](../docs/foundations.md) 补最短路径，不要开始背模型名。",
-        "2. **再走主线**：按第 02–22 课顺序走完必修主线（LLM 基础 → 视觉与跨模态基础 → VLM 架构与训练 → 数据、评测与对齐）。每门课先读 `lecture.md` 的知识点讲解，再做机制实验。",
+        "2. **再走主线**：按第 02–22 课顺序走完必修主线（LLM 基础 → 视觉与跨模态基础 → VLM 架构与训练 → 数据、评测与对齐）。每门课先读课程 README 的“知识点与原理讲解”和“原始论文详解”，再做机制实验。",
         "3. **最后选方向**：第 23–41 课是选修方向（G 生成、A 音频、V 视频、R 检索与文档、E 3D/具身/Agent、T 推理）。完成主线后，先选 1-2 个方向；不要同时开始全部方向。",
         "4. **案例库按需读**：第 42–64 课是模型家族与专题，不是必修清单，也没有进度要求。面试前按目标岗位挑 2-3 篇精读。",
         "5. **评测基准默认不单独建课**：MMMU、MathVista、HallusionBench、MMBench、POPE 的统一入口仍见 [`docs/benchmarks.md`](../docs/benchmarks.md)，实验部分归入第 21 课（多模态评测）。",
@@ -325,8 +315,8 @@ def render_courses_index() -> str:
 
 def render_progress_table(courses: list[dict]) -> list[str]:
     lines = [
-        "| 课程 | 论文 | 机制实现 | 真实实验 | 消融/失败分析 | 笔记 |",
-        "|---|---|---|---|---|---|",
+        "| 课程 | 论文 | 机制实现 | 真实实验 | 消融/失败分析 |",
+        "|---|---|---|---|---|",
     ]
     for course in courses:
         lines.append(
@@ -334,7 +324,6 @@ def render_progress_table(courses: list[dict]) -> list[str]:
             + " | ".join(
                 [
                     f"[{course_code(course)} · {course['topic']}](courses/{course_rel(course)}/README.md)",
-                    "[ ]",
                     "[ ]",
                     "[ ]",
                     "[ ]",
@@ -356,12 +345,11 @@ def render_progress() -> str:
         "",
         "## 怎么看这张表",
         "",
-        "- **论文**：能回答本课 README 的问题，并写出 5 句总结。",
+        "- **论文**：先读本课 `paper/README.md` 的原始论文详解，能回答本课 README 的问题，并写出 5 句总结。",
         "- **原理**：读完本课 `lecture.md` 的知识点与原理讲解，能合上复述核心公式与结构。",
         "- **机制实现**：跑通本课 `impl` 或诊断，且能解释关键张量和公式。",
         "- **真实实验**：完成 `real_practice` 中的数据/模型/评测闭环，留下命令、日志和指标。",
         "- **消融/失败分析**：至少改变一个变量做对照，保存一个失败样例。",
-        "- **笔记**：链接到 `notes.md` 或一个外部报告。",
         "",
         f"当前共 {len(ORDERED_COURSES)} 门：必修 {counts['required']}、选修 {counts['elective']}、案例库 {counts['case']}。"
         "必修完成后再进入选修；案例库不设进度。",
@@ -436,7 +424,7 @@ def render_root() -> str:
         "2. 跑 `python scripts/prepare_datasets.py`，准备 Tiny Shakespeare、CIFAR-10 子集等本地小数据。",
         "3. 打开 [课程总览](courses/README.md) 和 [学习路线](docs/learning-path.md)，按阶段前进。",
         "4. 每门课先读课程 README 的“知识点与原理讲解”（源文件 `lecture.md`），再看 `impl/README.md`，跑 `impl/run.py`（第 01 课是 `impl/diagnostic.py`），最后读论文和官方参考代码。",
-        "5. 每门课必须完成 `real_practice` 中的真实任务或在自己的项目里做等价实验，然后把证据写进 `notes.md` 和 [学习进度](PROGRESS.md)。",
+        "5. 每门课必须完成 `real_practice` 中的真实任务或在自己的项目里做等价实验，然后把证据、命令和指标整理进项目记录，并更新 [学习进度](PROGRESS.md)。",
         "",
         "## 路线概览",
         "",
@@ -473,7 +461,7 @@ def render_root() -> str:
             "",
             "## 每门课的固定流程",
             "",
-            "1. 先读 `lecture.md` 的知识点与原理讲解（课程 README 已内嵌），能合上复述核心公式与数据流。",
+            "1. 先读课程 README 的“知识点与原理讲解”（`lecture.md`）和“原始论文详解”（`paper/README.md`），能合上复述核心问题、公式与数据流。",
             "2. 看本课 `impl/README.md`，把数据和张量流画出来。",
             "3. 跑 `impl/run.py` 或 `impl/diagnostic.py`，对照 `impl/results.md` 复现一次。",
             "4. 读论文和扩展论文，把公式、实现、实验三者对齐。",
@@ -557,7 +545,7 @@ def render_root() -> str:
             "python scripts/check_repo.py",
             "```",
             "",
-            "这会重新生成所有课程 README、课程总览和进度表；不会覆盖已有的 `notes.md` 个人笔记。",
+            "这会重新生成所有课程 README、课程总览和进度表；不会覆盖 `lecture.md`、`paper/README.md` 等课程源文件。",
             "",
             "## 资源说明",
             "",
@@ -580,9 +568,6 @@ def main() -> None:
         directory = ROOT / course_route(course)
         directory.mkdir(parents=True, exist_ok=True)
         (directory / "README.md").write_text(render_course(index, course), encoding="utf-8")
-        notes = directory / "notes.md"
-        if not notes.exists():
-            notes.write_text(render_notes(course), encoding="utf-8")
 
     (COURSE_DIR / "README.md").write_text(render_courses_index(), encoding="utf-8")
     (ROOT / "README.md").write_text(render_root(), encoding="utf-8")

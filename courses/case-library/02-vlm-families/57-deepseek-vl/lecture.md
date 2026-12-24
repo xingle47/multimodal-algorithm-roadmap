@@ -34,4 +34,4 @@ MoE 的稀疏形式为 $y=\sum_{j\in\mathrm{TopK}} \hat{g}_j E_j(x)$，路由概
 
 ## 8. 自测与论文阅读提示
 
-先不看笔记回答 README 的五问：混合编码器为何兼顾语义与细节；如何控制视觉 token；OCR/网页/图表数据如何构造；VL2 的 MoE 改进了什么；真实数据覆盖了哪些学术 benchmark 之外的难点。再读 arXiv:2403.05525：先看摘要与总览图，再读视觉编码器及文本混排，接着看数据配方（截图 OCR、图表抽取、网页渲染），最后看消融与 VL2 章节。对照 `code/DeepSeek-VL/deepseek_vl/models/modeling_vlm.py` 中视觉特征如何经 `projector` 进入 LLM，并思考可迁移点：若项目要在有限显存下保留小字，应优先改数据与分辨率策略，还是改编码器组合？
+先合上讲义回答 README 的五问：混合编码器为何兼顾语义与细节；如何控制视觉 token；OCR/网页/图表数据如何构造；VL2 的 MoE 改进了什么；真实数据覆盖了哪些学术 benchmark 之外的难点。再读 arXiv:2403.05525：先看摘要与总览图，再读视觉编码器及文本混排，接着看数据配方（截图 OCR、图表抽取、网页渲染），最后看消融与 VL2 章节。对照 `code/DeepSeek-VL/deepseek_vl/models/modeling_vlm.py` 中视觉特征如何经 `projector` 进入 LLM，并思考可迁移点：若项目要在有限显存下保留小字，应优先改数据与分辨率策略，还是改编码器组合？
