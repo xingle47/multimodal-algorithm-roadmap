@@ -108,8 +108,8 @@ STAGES: list[dict] = [
         "description": "视频时序建模、长视频 token 压缩与视频 VLM。",
         "slugs": [
             "video-temporal-modeling",
-            "long-video-understanding",
             "41-video-llava",
+            "long-video-understanding",
         ],
     },
     {

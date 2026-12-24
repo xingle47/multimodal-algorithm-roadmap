@@ -64,4 +64,4 @@ Video-LLaVA 用统一的视觉表征同时处理图像和视频，核心是“�
 
 ## 导航
 
-[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：长视频理解：视觉 token 压缩、时间定位与长上下文](../long-video-understanding/README.md) · [下一站：检索基础与多模态 RAG：Bi-Encoder、Late Interaction 与引用 →](../multimodal-retrieval/README.md)
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：视频时序建模：Tubelet、时空 Attention、VideoMAE](../video-temporal-modeling/README.md) · [下一站：长视频理解：视觉 token 压缩、时间定位与长上下文 →](../long-video-understanding/README.md)

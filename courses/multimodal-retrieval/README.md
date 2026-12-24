@@ -77,4 +77,4 @@
 
 ## 导航
 
-[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：Video-LLaVA](../41-video-llava/README.md) · [下一站：ColPali →](../40-colpali/README.md)
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：长视频理解：视觉 token 压缩、时间定位与长上下文](../long-video-understanding/README.md) · [下一站：ColPali →](../40-colpali/README.md)

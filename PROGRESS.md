@@ -105,8 +105,8 @@
 | 课程 | 论文 | 机制实现 | 真实实验 | 消融/失败分析 | 笔记 |
 |---|---|---|---|---|---|
 | [V1 · 视频时序建模：Tubelet、时空 Attention、VideoMAE](courses/video-temporal-modeling/README.md) | [ ] | [ ] | [ ] | [ ] | [ ] |
-| [V2 · 长视频理解：视觉 token 压缩、时间定位与长上下文](courses/long-video-understanding/README.md) | [ ] | [ ] | [ ] | [ ] | [ ] |
 | [41 · Video-LLaVA](courses/41-video-llava/README.md) | [ ] | [ ] | [ ] | [ ] | [ ] |
+| [V2 · 长视频理解：视觉 token 压缩、时间定位与长上下文](courses/long-video-understanding/README.md) | [ ] | [ ] | [ ] | [ ] | [ ] |
 
 ### R · 检索与文档（选修）
 

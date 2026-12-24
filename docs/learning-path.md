@@ -108,7 +108,7 @@ zero-shot 基线，再 LoRA/QLoRA 微调；只改变一个变量（projector、�
 |---|---|---|---|
 | G 生成 | [G1](../courses/diffusion-models/README.md) → [G2](../courses/vq-autoregressive-generation/README.md) → [G3](../courses/flow-matching-dit/README.md) → 36/37/38 | 先做 2D toy，再做小图像；不要直接跳到 SD3 代码 | 训练小 DDPM/Flow 模型；跑 VQ tokenizer 重建；比较采样器 |
 | A 音频 | [A1](../courses/speech-recognition/README.md) → [A2](../courses/audio-language-models/README.md) → [39](../courses/39-qwen2.5-omni/README.md) | 先手写 mel/STFT 和 CTC，再做音频 LLM | Whisper 转写 WER；Qwen2-Audio 音频问答 |
-| V 视频 | [V1](../courses/video-temporal-modeling/README.md) → [V2](../courses/long-video-understanding/README.md) → [41](../courses/41-video-llava/README.md) | 合成运动视频先验证时序结构，再上真实视频 | 视频动作分类；长视频 token 预算对照 |
+| V 视频 | [V1](../courses/video-temporal-modeling/README.md) → [41](../courses/41-video-llava/README.md) → [V2](../courses/long-video-understanding/README.md) | 合成运动视频先验证时序结构，再上真实视频 | 视频动作分类；长视频 token 预算对照 |
 | R 检索与文档 | [MM6](../courses/multimodal-retrieval/README.md) → [40 ColPali](../courses/40-colpali/README.md) → [MM7](../courses/ocr-document-understanding/README.md) | 先 DPR/ColBERT，再文档多向量 | 图文检索；OCR-free 文档字段抽取 |
 | E 3D/具身/Agent | [E1](../courses/3d-vision/README.md)、[E2](../courses/embodied-vla/README.md)、[E3](../courses/gui-agent/README.md) 任选其一先深入 | 先做离线/沙箱闭环，不碰真实生产系统 | NeRF toy；OpenVLA 离线动作评测；GUI grounding/OSWorld 子集 |
 | T 推理 | [MM8](../courses/multimodal-reasoning/README.md) | 先读 V*/CoT 和评测，再做搜索/投票 | 高分辨率视觉搜索；自洽投票准确率-延迟曲线 |

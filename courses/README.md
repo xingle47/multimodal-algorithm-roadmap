@@ -102,8 +102,8 @@
 视频时序建模、长视频 token 压缩与视频 VLM。
 
 - [`V1 · 视频时序建模：Tubelet、时空 Attention、VideoMAE`](video-temporal-modeling/README.md) — VideoMAE: Masked Autoencoders are Data-Efficient Learners for Self-Supervised Video Pre-Training
-- [`V2 · 长视频理解：视觉 token 压缩、时间定位与长上下文`](long-video-understanding/README.md) — LongVILA: Scaling Long-Context Visual Language Models for Long Videos
 - [`41 · Video-LLaVA`](41-video-llava/README.md) — Video-LLaVA: Learning United Visual Representation by Alignment Before Projection
+- [`V2 · 长视频理解：视觉 token 压缩、时间定位与长上下文`](long-video-understanding/README.md) — LongVILA: Scaling Long-Context Visual Language Models for Long Videos
 
 ### R · 检索与文档（选修）
 
