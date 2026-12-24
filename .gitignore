@@ -26,11 +26,11 @@ venv/
 *.log
 
 # Local-only course assets (weights and paper PDFs; reference source is tracked)
-courses/*/weights/
-courses/*/paper/*.pdf
-courses/*/paper/*.download
+courses/**/weights/
+courses/**/paper/*.pdf
+courses/**/paper/*.download
 # Community reproduction without a LICENSE: keep local, do not redistribute
-courses/24-paligemma/code/pytorch-paligemma/
+courses/**/pytorch-paligemma/
 
 # IDE / OS
 .idea/

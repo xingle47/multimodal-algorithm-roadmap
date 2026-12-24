@@ -1,0 +1,57 @@
+# 24 · VQ-VAE、离散 token 与自回归视觉生成 知识点与原理讲解
+
+## 1. 这课解决什么问题
+
+VQ-VAE/VQGAN 把图像压缩成一串离散的视觉 token，是 DALL-E、MaskGIT、Janus 等“像语言一样生成图像”的基础。这样做有三个好处：离散 token 可以直接用语言模型式的自回归、掩码预测或离散扩散建模；token 序列的长度比像素少得多；图像和文本可以共享“token”这种接口。但要真正用起来，必须理解 codebook（码本）、straight-through estimator（STE，直通估计）、commitment loss、codebook collapse（码本塌缩）和 dead code（死码），以及“tokenizer 与生成器分工”的两阶段流程。本课从零实现一个小型 VQ 自编码器：编码器把 16×16 图像压成 4×4 的特征图，向量量化器把每个位置映射到 64 个码向量之一，解码器重建图像；再在离散 code 序列上训练一个小型自回归 Transformer，并与 bigram 基线比较。学完要能回答：encoder、codebook、decoder 各自输出什么；STE 怎样反传离散量化；commitment loss 防什么、与 codebook loss 如何配比；codebook collapse 是什么，EMA、dead code 重置和正则如何缓解；离散视觉 token 如何变成自回归/掩码生成问题；VQGAN 的感知损失和对抗损失为何改善视觉细节。
+
+## 2. 前置知识
+
+需要理解自编码器（encoder 压缩、decoder 重建）和均方误差；知道卷积、反卷积/转置卷积、通道维与空间维的变化；理解向量的最近邻与欧氏距离。量化部分需要知道“查表”：codebook 是一个 K×D 的可学习矩阵，每个输入向量选择最近的一行。要理解 stop-gradient（`detach`）和梯度如何通过离散选择传播——这是本课的核心难点。自回归部分需要 Transformer 的因果 mask、token embedding、交叉熵以及 bigram 计数。最好先学过 23 课的扩散基础（用于对比生成方法）和 07 课的 ViT；本课不要求 DALL-E 规模，但会读 tokenizer 的输出 shape 与压缩率。
+
+## 3. 核心概念与公式
+
+编码器把图像 x 映射为连续特征图 z_e=E(x)∈R^{h×w×D}（本课 4×4×64）。codebook 是 K 个 D 维向量 {c_k}_{k=1}^K（本课 K=64、D=64）。向量量化对每个空间位置 (i,j) 找最近码：
+
+k*_{ij} = argmin_k || z_e(i,j) - c_k ||²，z_q(i,j) = c_{k*_{ij}}。
+
+解码器用 z_q 重建 x̂=D(z_q)。训练目标可写成三项：
+
+L = || x - D(z_q) ||² + || sg[z_e] - c ||² + β || z_e - sg[c] ||²，
+
+其中 sg[·] 表示 stop-gradient（前向取值、反向不传梯度）。第一项是重建损失；第二项是 codebook loss，让被选中的码向量靠近编码器输出（把 c 往 z_e 拉）；第三项是 commitment loss，让编码器输出靠近它选中的码（把 z_e 往 c 拉），权重 β 通常取 0.25 左右，本课默认 0.25。`impl/core.py` 里 `codebook_loss = MSE(quantized, x.detach())` 对应“码本向编码器靠近”，`commitment_loss = MSE(quantized.detach(), x)` 对应“编码器向码本靠近”；在梯度模式下 vq_loss 是两者之和，在 EMA 模式下只保留 β·commitment（码本由统计量更新，不需要 codebook loss）。
+
+离散选择不可导：argmin 的梯度为 0。STE 的做法是前向用离散的 z_q，反向把梯度直接传给 z_e：
+
+z_q' = z_e + (z_q - z_e).detach()。
+
+前向时 z_q'=z_q，反向时对 z_e 的导数为 1，相当于“假装量化是恒等映射”。这给出了梯度，但无法修正“选错码”的组合误差，这是 VQ 训练偏差的来源之一，也是 commitment loss 存在的原因之一。
+
+EMA 码本更新：维护每个码的衰减计数 N_k 和向量和 m_k，每步用指数移动平均：
+
+N_k ← γ N_k + (1-γ) n_k，
+m_k ← γ m_k + (1-γ) Σ_{i: k*_i=k} z_e(i)，γ=0.99，
+c_k = m_k / (N_k + ε)。
+
+这样码本朝着“分配给它的编码向量的滑动平均”移动，通常比直接梯度更新更稳定，也减少 codebook loss 与重建之间的竞争。死码是长期没有样本命中的码；本课允许在训练若干步后把计数低于均值 0.1 倍的码替换为当前 batch 的随机编码向量（`reset_dead`），以缓解 codebook collapse。衡量码本健康度的指标：使用率（至少命中一次的码占比）、perplexity=exp(-Σ_k p_k log p_k)（p_k 为码 k 的命中频率），以及死码比例。
+
+自回归生成：把每张图的 4×4 code 网格展平成 16 个 token，模型学习 p(c_1,…,c_16)=∏_{t=1}^{16} p(c_t | c_{<t})，训练用下一 token 交叉熵。这样“生成图像”就变成了“生成 16 个离散 token”，再交给解码器还原。bigram 基线只用相邻转移计数（加 1 拉普拉斯平滑）预测下一个 code，用来对比 Transformer 上下文建模的价值。VQGAN 在本课之外还加入感知损失（如 LPIPS）和对抗损失（patch GAN 判别器），它们关注纹理与局部真实感，因此比纯 MSE 更锐利；本课只用 MSE，所以重建偏模糊，不能据此评价 VQGAN 的视觉质量。
+
+## 4. 模型结构 / 算法流程与数据流
+
+`load_cifar_tiny` 读取 2048 张 32×32 图并归一化到 [-1,1]；`run.py` 用 `avg_pool2d` 降到 16×16，取前 1800 张训练、余下 248 张验证。`VQAutoEncoder` 的编码器是三层卷积：`Conv2d(3,32,4,s=2,p=1)` 把 16→8，`Conv2d(32,64,4,s=2,p=1)` 把 8→4，再 `Conv2d(64,64,1)`，得到 z=(B,64,4,4)；`VectorQuantizer` 用 `torch.cdist` 算 (N,64) 距离、`argmin` 得索引、查表得到 z_q；解码器用两个转置卷积把 4→8→16，再 `Conv2d(32,3,3,p=1)` 输出重建。`forward` 返回 recon、indices、vq_loss 和 z；`encode_codes` 只取 indices 并展平成 (N,16)。向量量化器有三种配置：梯度模式、EMA 模式、EMA+死码重置；`_ema_update` 更新计数与和，`reset_dead_codes` 在训练 20 步后周期性替换死码。`CodeLM` 是 token embedding + 位置嵌入 + 2 层因果 Transformer（dim=64、4 头），输入 (B,T) codes 输出 (B,T,64) logits；`bigram_baseline` 用训练集转移计数加平滑预测下一个 code。
+
+## 5. 训练目标与推理流程
+
+VQ 部分训练 200 步、batch=64、Adam lr=1e-3，损失是重建 MSE 加 `vq_loss`；每 20 步打印一次重建 loss 的滑动平均。结果（results.md）显示：梯度模式 recon_mse=0.12474、worst_mse=0.31440、使用 43/64 个码、perplexity=23.65；EMA 模式 recon_mse=0.10087、使用 62/64 个码、perplexity=51.70；EMA+reset 模式 recon_mse=0.09789、使用 63/64 个码、perplexity=52.30，累计重置 14 个死码。可见 EMA 让码本利用更充分，死码重置进一步提升重建与使用率；但 200 步、64 码、16×16 图像只是 toy 设置，不能当真实压缩率结论。形状检查：z=(8,64,4,4)、dist=(128,64)、index=(128,)、recon=(8,3,16,16)，VQ 模型 137,827 参数，码本 64×64。第二阶段 `CodeLM` 训练 400 步、batch=64、lr=1e-3，用前 15 个 code 预测后 15 个；训练 loss 1.4893、验证 loss 1.9665、perplexity 7.15、准确率 0.444、参数 76,352；bigram 基线验证 loss 3.3857、perplexity 29.54、准确率 0.159。推理流程是：训练好 tokenizer 后，把图像编码成 code 序列，交给 Tokenizer 的重建路径（encode→quantize→decode）或交给自回归模型采样 code 再用 decoder 还原；采样时可逐个预测下一个 code，也可以做掩码预测（如 MaskGIT）或离散扩散。两阶段必须分开评估：tokenizer 看重建质量/压缩率/码本使用率，生成器看生成 code 的似然与最终图像质量。
+
+## 6. 关键设计取舍与常见误区
+
+第一，codebook 大小是压缩率-细节折中：K 太少会丢失信息、重建模糊；K 太大则每个码被训练的资料少，容易出现死码、perplexity 虚高。第二，STE 只是“让梯度能过”，它不能保证量化选择最优；需要 commitment loss 防止编码器输出无限增长或离开码本。第三，EMA 通常比梯度码本更稳定，但会引入可调的 decay 和计数偏差；死码重置能救活未使用的码，但重置太频繁会破坏已经学好的码、让训练不稳定，所以要有 warmup 和阈值。第四，codebook collapse 的表现是使用率低、perplexity 远小于 K、重建误差高；仅看重建 MSE 可能发现不了，必须同时看 usage/perplexity/dead 统计和 per-sample worst MSE。第五，本课的 tokenizer 只用 MSE，没有感知损失和判别器，所以重建会偏模糊；VQGAN 的改进来自感知/对抗损失，而不是 VQ 本身多了什么神奇结构。第六，离散 token 与连续 latent 不同：argmin 让训练不可导，这是 vq-vae 原始的工程难点；后续 VQGAN、直通变体、EMA 等都是在解决稳定性与码本利用率。第七，tokenizer 与生成器分工要清楚：tokenizer 的码本大小、空间下采样率、token 数直接决定生成器的序列长度和难度；更换 tokenizer 时生成器要重新训练或适配。第八，不要把本课的 16×16、64 码、200 步结果当作 DALL-E/Janus 的复现，也不要把 toy 指标写进简历。
+
+## 7. 与本课机制实验的对应
+
+`impl/core.py` 中，`nearest_code` 实现距离与最近邻；`codebook_stats` 计算使用率、perplexity、num_used；`VectorQuantizer` 实现最近邻查表、STE、commitment/codebook loss、EMA 更新与死码重置；`VQAutoEncoder` 实现编码-量化-解码；`encode_codes` 把图像转成 (N,16) code 序列；`CodeLM` 是 token embedding + 因果 Transformer；`bigram_baseline` 是统计基线。`impl/run.py` 依次训练 grad、ema、ema+reset 三种 VQ 配置并比较重建与码本指标，然后用最佳配置编码全部图像，训练 `CodeLM` 并与 bigram 比较，输出 shape 与参数量。`impl/results.md` 的数值正是上述引用的来源：grad 有 21 个死码、EMA 降到 2 个、EMA+reset 只剩 1 个且 recon_mse 最低 0.09789；自回归 Transformer 验证 loss 1.9665、准确率 0.444，显著优于 bigram 的 3.3857/0.159，说明上下文建模比二阶统计更强。最值得保存的失败样例是梯度模式的 worst_mse=0.31440 和 21 个死码；另一个是 EMA 模式下如果重置过猛可能破坏码本，因此本课设置了 warmup 和 0.1 倍均值阈值。
+
+## 8. 自测与论文阅读提示
+
+合上讲义回答 README 的六个问题，并手写推导：为何 STE 的反向是恒等映射、commitment loss 里为什么要有 `detach`、EMA 的码本更新如何归一化。然后读 VQ-VAE（arXiv:1711.00937）理解离散隐变量、STE、commitment loss 和码本学习；读 VQGAN（arXiv:2012.09841）理解感知损失与对抗损失如何改善视觉细节；读 DALL-E（arXiv:2102.12092）、MaskGIT（arXiv:2202.04200）和 iGPT（arXiv:2006.11278）理解离散 token 如何用于自回归、掩码和生成。建议自测时能解释：encoder/codebook/decoder 的输出与 shape；codebook collapse 的症状与缓解；为什么只用重建 MSE 会低估码本问题；tokenizer 与生成器如何分工；VQGAN 的感知/对抗损失解决什么；自回归 code 模型与 bigram 的差异。可以动手做两个消融：把 K 从 64 改成 16/256 观察 usage 与重建；把 commitment 权重 β 从 0.25 改成 0/1 观察码本与重建，从而理解 VQ 训练里“码本活动”与“编码器约束”的平衡。最后尝试加载一个真实 VQGAN/Janus tokenizer，检查压缩率、词表大小与单图 token 数，并比较 token 重建的细节损失；若显存允许，跑一个小文生图并记录 token 数、显存与延迟。

@@ -22,12 +22,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from curriculum import ORDERED_COURSES  # noqa: E402
+from curriculum import ORDERED_COURSES, course_route  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-COURSES = [ROOT / "courses" / course["slug"] for course in ORDERED_COURSES]
+COURSES = [ROOT / course_route(course) for course in ORDERED_COURSES]
 REQUIRED = [
     "README.md",
+    "lecture.md",
     "notes.md",
     "impl/README.md",
     "impl/core.py",
@@ -97,14 +98,14 @@ def link_errors() -> list[tuple[str, str]]:
 
 def main() -> int:
     errors: list[str] = []
-    found = sorted(
-        p.name
-        for p in (ROOT / "courses").iterdir()
-        if p.is_dir() and not p.name.startswith("__")
-    )
-    expected = sorted(course["slug"] for course in ORDERED_COURSES)
-    missing_dirs = sorted(set(expected) - set(found))
-    extra_dirs = sorted(set(found) - set(expected))
+    expected_routes = {course_route(course) for course in ORDERED_COURSES}
+    found_routes = {
+        p.relative_to(ROOT).as_posix()
+        for p in (ROOT / "courses").glob("*/*/*")
+        if p.is_dir()
+    }
+    missing_dirs = sorted(expected_routes - found_routes)
+    extra_dirs = sorted(found_routes - expected_routes)
     if missing_dirs:
         errors.append(f"缺少课程目录：{missing_dirs}")
     if extra_dirs:
@@ -117,6 +118,9 @@ def main() -> int:
         for rel in REQUIRED:
             if not (course / rel).exists():
                 errors.append(f"missing {course.name}/{rel}")
+        lecture_path = course / "lecture.md"
+        if lecture_path.exists() and len(lecture_path.read_text(encoding="utf-8").strip()) < 200:
+            errors.append(f"{course.name}/lecture.md 内容过短")
         if not (course / "paper" / "paper.pdf").exists():
             missing_pdfs.append(course.name)
         if not has_torch_source(course):

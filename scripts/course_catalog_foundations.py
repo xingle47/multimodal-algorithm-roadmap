@@ -1,6 +1,6 @@
 """P0 基础诊断与 LLM 基础课程。
 
-新增课程使用可读的课程代码（P0.1、L1...），不再依赖旧的两位数字目录编号。
+课程编号与目录位置由 curriculum.py 按学习顺序生成（01–64）。
 每门课都给出一个主论文、一组扩展阅读、一个能跑的机制实验和一个真实任务。
 """
 
@@ -10,7 +10,8 @@ from __future__ import annotations
 FOUNDATION_COURSES = [
     {
         "slug": "p0-diagnostic",
-        "code": "P0.1",
+        "group": "required/01-basic-diagnostics",
+        "code": "01",
         "topic": "基础诊断（数学·PyTorch·评测）",
         "title": "The Matrix Calculus You Need For Deep Learning",
         "authors": "Terence Parr, Jeremy Howard",
@@ -51,11 +52,12 @@ FOUNDATION_COURSES = [
             "能解释并计算 bootstrap 置信区间、数据泄漏和公平对照",
             "诊断脚本正确率 ≥ 80%，错题在 notes.md 中有补课记录",
         ],
-        "note": "P0.1 是门禁。若诊断全过，可以只完成一道主动回忆题后跳到 L1；若不过，先补最短路径，不要开始背论文。",
+        "note": "第 01 课是门禁。若诊断全过，可以只完成一道主动回忆题后直接进入第 03 课（LLM 组件）；若不过，先补最短路径，不要开始背论文。",
     },
     {
         "slug": "llm-foundations",
-        "code": "L1",
+        "group": "required/02-llm-basics",
+        "code": "03",
         "topic": "LLM 组件：Tokenizer、归一化、激活与解码",
         "title": "LLaMA: Open and Efficient Foundation Language Models",
         "authors": "Hugo Touvron 等（Meta AI）",
@@ -91,11 +93,12 @@ FOUNDATION_COURSES = [
         "practice": "在 impl/ 中从零实现 BPE 的合并过程、RMSNorm、SwiGLU FFN、一个因果 self-attention block 和 top-k/top-p 采样；用 Tiny Shakespeare 训练一个 1-2M 参数的小模型，对比 AdamW 下 LayerNorm+SwiGLU 与基础 FFN 的 loss 和参数量。",
         "real_practice": "加载一个小型 Llama/Qwen 模型，打印 tokenizer 词表、special tokens、RMSNorm/SwiGLU 层结构和参数占比；用不同 temperature/top-p 各生成 20 条输出，记录重复率、长度和延迟。",
         "prereq": ["p0-diagnostic"],
-        "note": "本课不重新教 attention 的公式；先用 01-transformer 打下 attention 基础，或在诊断通过后把 01 当作前置读。",
+        "note": "本课不重新教 attention 的公式；先用第 02 课 Transformer 打下 attention 基础，或在诊断通过后把第 02 课当作前置读。",
     },
     {
         "slug": "llm-position-encoding",
-        "code": "L2",
+        "group": "required/02-llm-basics",
+        "code": "04",
         "topic": "位置编码：Sinusoidal、Relative、RoPE、ALiBi、NoPE",
         "title": "RoFormer: Enhanced Transformer with Rotary Position Embedding",
         "authors": "Jianlin Su, Murtadha Ahmed, Yu Lu, Shengfeng Pan, Wen Bo, Yunfeng Liu",
@@ -132,11 +135,12 @@ FOUNDATION_COURSES = [
         "practice": "实现并比较 sinusoidal、learned、relative bias、RoPE、ALiBi、NoPE 六种位置编码；在一个小型 decoder-only 模型上训练长度 64、测试长度 128/256，记录 loss 和 attention 模式；手写 RoPE 的 rotate_half 与频率缩放并做单元测试。",
         "real_practice": "在真实 Llama/Qwen 模型里定位 RoPE 的 cos/sin cache 和 Q/K 旋转位置；用 4k→8k 的扩展示例比较 positional interpolation 与 YaRN 的效果和显存。",
         "prereq": ["llm-foundations"],
-        "note": "课程 12-qwen2-vl 的 M-RoPE 与 39-qwen2.5-omni 的 TMRoPE 会复用本课实现。",
+        "note": "第 46 课 Qwen2-VL 的 M-RoPE 与第 31 课 Qwen2.5-Omni 的 TMRoPE 会复用本课实现。",
     },
     {
         "slug": "llm-training-optimizers",
-        "code": "L3",
+        "group": "required/02-llm-basics",
+        "code": "05",
         "topic": "优化器、学习率与训练工程",
         "title": "Decoupled Weight Decay Regularization",
         "authors": "Ilya Loshchilov, Frank Hutter",
@@ -180,7 +184,8 @@ FOUNDATION_COURSES = [
     },
     {
         "slug": "llm-inference-efficiency",
-        "code": "L4",
+        "group": "required/02-llm-basics",
+        "code": "06",
         "topic": "LLM 推理效率：KV Cache、GQA、FlashAttention、量化与 MoE",
         "title": "Fast Transformer Decoding: One Write-Head is All You Need",
         "authors": "Noam Shazeer",

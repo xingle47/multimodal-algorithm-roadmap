@@ -1,4 +1,12 @@
-# 新课程机制实验规范
+# 课程与机制实验规范
+
+本仓库的课程按学习顺序编号为 **01–64**，目录结构为 `courses/<类型目录>/<NN>-<slug>/`：
+
+- `courses/required/<子类>/<NN>-<slug>/`：必修（01–22）
+- `courses/electives/<子类>/<NN>-<slug>/`：选修（23–41）
+- `courses/case-library/<子类>/<NN>-<slug>/`：案例库（42–64）
+
+编号与顺序由 [scripts/curriculum.py](../scripts/curriculum.py) 的 `STAGES` 决定，分类和路径由课程条目的 `group` 字段决定。改顺序时先改 `curriculum.py`，再重跑 `build_course.py`；不要手工移动课程目录或手改编号。
 
 本仓库的 `impl/` 是**机制实验**，不是对论文大规模结果的复现。它的作用是：
 
@@ -8,22 +16,41 @@
 
 严禁把 toy 实验的指标写成论文 SOTA。
 
-## 每门新课程必须包含
+## 每门课程必须包含
 
 ```text
-courses/<slug>/
+courses/<required|electives|case-library>/<类型目录>/<NN>-<slug>/
+├── README.md       # 由 build_course.py 生成：知识点讲解内嵌 + 论文 + 实验 + 任务
+├── lecture.md      # 知识点与原理讲解正文（源文件，会被内嵌进 README）
+├── notes.md        # 个人笔记模板；build_course.py 不覆盖已有文件
 ├── impl/
-│   ├── README.md       # 原理、数据流、形状、核心函数、实验、差异、自测
-│   ├── core.py         # 最小 PyTorch 机制实现
-│   ├── run.py          # 可复跑实验；固定 seed；打印指标
-│   └── results.md      # 真实运行输出 + 解释（不能编造）
+│   ├── README.md   # 机制实验说明：原理、数据流、形状、核心函数、实验、差异、自测
+│   ├── core.py     # 最小 PyTorch 机制实现（每行中文行尾注释）
+│   ├── run.py      # 可复跑实验；固定 seed；打印指标（每行中文行尾注释）
+│   └── results.md  # 真实运行输出 + 解释（不能编造）
 ├── code/
-│   ├── reference.py    # 离线 PyTorch 参考实现（可与 core.py 同源，但要标注）
-│   └── SOURCES.md      # 上游代码/论文来源、许可、离线说明
-└── paper/README.md     # 已由生成脚本创建；不要清空
+│   ├── reference.py  # 离线 PyTorch 参考实现（可与 core.py 同源，但要标注）
+│   └── SOURCES.md    # 上游代码/论文来源、许可、离线说明
+└── paper/README.md   # 论文信息与阅读提示
 ```
 
-课程 README、notes 由 `scripts/build_course.py` 生成；除必要时补 notes/实验外，不要改。
+课程 README、总览和 [PROGRESS.md](../PROGRESS.md) 由 `scripts/build_course.py` 生成；不要手改生成结果，改目录/编号/正文源文件后重新生成。
+
+## 知识点讲解（lecture.md）
+
+- 第一行是 `# <NN> · <topic> 知识点与原理讲解`；其中 `topic` 与课程 README 标题一致。
+- 至少包含这些 H2 小节（可按课程微调标题）：
+  1. 这课解决什么问题
+  2. 前置知识
+  3. 核心概念与公式
+  4. 模型结构 / 算法流程与数据流
+  5. 训练目标与推理流程
+  6. 关键设计取舍与常见误区
+  7. 与本课机制实验的对应
+  8. 自测与论文阅读提示
+- 面向有编程基础、数学/ML 需要边学边补的读者：符号先定义，张量形状写清楚，给出公式推导或直觉，不能只列名词。
+- 不编造论文里的具体数值，不把 toy 指标写成论文 SOTA；引用数字以本课 README/`impl/results.md` 为准。
+- 每篇正文至少 1200 个中文字符，建议 1500–2500；`lecture.md` 的内容会原样内嵌到课程 README 的“知识点与原理讲解”一节。
 
 ## 代码要求
 
@@ -33,16 +60,17 @@ courses/<slug>/
 - `impl/core.py` 与 `impl/run.py` 的**每个代码行**都要有中文行尾注释（字符串/文档字符串除外）。一行只写一个语句，便于加注释。
 - 不要把大段逻辑塞进一行；shape、mask、loss、梯度流向要写清楚。
 - `impl/run.py` 必须从仓库根目录运行：
-  `.venv\Scripts\python.exe courses\<slug>\impl\run.py`
+  `.venv\Scripts\python.exe courses\<类型目录>\<NN>-<slug>\impl\run.py`
 - 用 `sys.path`/同目录 import 引用 `core.py`；不要依赖 `scripts/` 里的可变配置。
 - 如果实验较慢，缩小模型/步数并在 README 中明确说明，不要声称复现论文数字。
 
 ## 必跑的验证
 
-1. `python courses/<slug>/impl/run.py` 实际跑通，保存输出。
-2. `python -m py_compile courses/<slug>/impl/core.py courses/<slug>/impl/run.py`。
-3. 检查每个代码行有注释（可参考仓库里的 `scripts/check_repo.py`）。
+1. `python courses/<类型目录>/<NN>-<slug>/impl/run.py` 实际跑通，保存输出。
+2. `python -m py_compile courses/<类型目录>/<NN>-<slug>/impl/core.py courses/<类型目录>/<NN>-<slug>/impl/run.py`。
+3. 检查每个代码行有注释（运行 `python scripts/check_repo.py`）。
 4. 将真实输出写入 `impl/results.md`，包括设备、seed、参数量、指标和 1-2 个局限。
+5. 运行 `python scripts/build_course.py` 重新生成 README（会自动把 `lecture.md` 内嵌进去），并确认 `python scripts/check_repo.py` 通过。
 
 ## `impl/README.md` 最小结构
 

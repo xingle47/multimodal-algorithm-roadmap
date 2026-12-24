@@ -9,17 +9,17 @@
 ## 先看这里
 
 - 共 **64** 个主题：**22 门必修**、**19 门选修**、**23 门案例库**。
-- **必修**是 `P0.1 → L → M1 → M2 → M3`；不要跳级刷模型版本。
-- **选修**是 `G/A/V/R/E/T`；完成主线后先选 1-2 个方向，不要一次铺开所有模态。
-- **案例库**是模型家族与扩展论文，按需阅读，不进入进度，不要求逐篇精读。
-- 第一阶段先做 [P0.1 基础诊断](courses/p0-diagnostic/README.md)；没有通过诊断就先补基础，不必急着读论文。
+- **必修**是第 01–22 课（基础诊断 → LLM 基础 → 视觉与跨模态基础 → VLM 架构与训练 → 数据、评测与对齐）；不要跳级刷模型版本。
+- **选修**是第 23–41 课（G 生成、A 音频、V 视频、R 检索与文档、E 3D/具身/Agent、T 推理）；完成主线后先选 1-2 个方向，不要一次铺开所有模态。
+- **案例库**是第 42–64 课（模型家族与专题），按需阅读，不进入进度，不要求逐篇精读。
+- 第一阶段先做 [第 01 课 · 基础诊断](courses/required/01-basic-diagnostics/01-p0-diagnostic/README.md)；没有通过诊断就先补基础，不必急着读论文。
 
 ## 快速开始
 
 1. 按 [RTX 5090 本地环境](docs/rtx5090-setup.md) 配置 WSL2 / PyTorch / 推理环境。
 2. 跑 `python scripts/prepare_datasets.py`，准备 Tiny Shakespeare、CIFAR-10 子集等本地小数据。
 3. 打开 [课程总览](courses/README.md) 和 [学习路线](docs/learning-path.md)，按阶段前进。
-4. 每门课先读 `impl/README.md`，跑 `impl/run.py`（或 P0 的 `impl/diagnostic.py`），再读论文和官方参考代码。
+4. 每门课先读课程 README 的“知识点与原理讲解”（源文件 `lecture.md`），再看 `impl/README.md`，跑 `impl/run.py`（第 01 课是 `impl/diagnostic.py`），最后读论文和官方参考代码。
 5. 每门课必须完成 `real_practice` 中的真实任务或在自己的项目里做等价实验，然后把证据写进 `notes.md` 和 [学习进度](PROGRESS.md)。
 
 ## 路线概览
@@ -43,30 +43,31 @@
 
 ## 必做主线
 
-1. **P0**：`P0.1` 基础诊断。数学、PyTorch、attention、优化和评测，不会的按 README 补；全过则跳过。
-2. **L**：`01` Transformer → LLM 组件（tokenizer / RMSNorm / SwiGLU / 解码）→ 位置编码 → 优化器与训练工程 → 推理效率。
-3. **M1**：ViT → 视觉自监督 → CLIP → SigLIP → 多模态融合 → BLIP / BLIP-2 → Flamingo。
-4. **M2**：LLaVA → LLaVA-1.5 → 设计空间（Prismatic / What matters）→ LLaVA-OneVision。
-5. **M3**：多模态数据 → 评测 → 对齐（DPO / RLHF / GRPO）。
+1. **P0（第 01 课）**：基础诊断。数学、PyTorch、attention、优化和评测，不会的按 [docs/foundations.md](docs/foundations.md) 补；全过则跳过。
+2. **L（第 02–06 课）**：Transformer → LLM 组件（Tokenizer / RMSNorm / SwiGLU / 解码）→ 位置编码 → 优化器与训练工程 → 推理效率。
+3. **M1（第 07–14 课）**：ViT → 视觉自监督 → CLIP → SigLIP → 多模态融合 → BLIP / BLIP-2 → Flamingo。
+4. **M2（第 15–19 课）**：LLaVA → LLaVA-1.5 → 设计空间（Prismatic / What matters）→ LLaVA-OneVision。
+5. **M3（第 20–22 课）**：多模态数据 → 评测 → 对齐（DPO / RLHF / GRPO）。
 
 主线的出口不是“读完”，而是至少完成两个可展示的实验：一个 CLIP/SigLIP 或融合机制的对照实验，一个 3B-7B VLM 的数据/微调/评测闭环。
 
 ## 选修方向
 
-- **G 生成模型**：DDPM/DDIM → VQ-VAE/离散 token → Flow Matching/DiT → Show-o/Janus 等统一模型。
-- **A 音频与语音**：Mel/STFT → Whisper 与 wav2vec → CLAP/Audio LMs → Qwen2.5-Omni 的流式语音。
-- **V 视频**：tubelet 与时空 attention → 长视频 token 压缩 → Video-LLaVA。
-- **R 检索与文档**：DPR/ColBERT → ColPali → OCR-free 文档理解。
-- **E 3D、具身与 Agent**：NeRF/3DGS → OpenVLA/RT-2 → GUI grounding 与 OSWorld。
-- **T 推理**：V*、视觉搜索、CoT、自洽投票和测试时扩展。
+- **G 生成模型（第 23–28 课）**：DDPM/DDIM → VQ-VAE/离散 token → Flow Matching/DiT → Florence-2 / Show-o / Janus。
+- **A 音频与语音（第 29–31 课）**：Mel/STFT → Whisper 与 wav2vec → CLAP/Audio LMs → Qwen2.5-Omni。
+- **V 视频（第 32–34 课）**：视频时序建模 → Video-LLaVA → 长视频 token 压缩。
+- **R 检索与文档（第 35–37 课）**：DPR/ColBERT → ColPali → OCR-free 文档理解。
+- **E 3D、具身与 Agent（第 38–40 课）**：NeRF/3DGS → OpenVLA/RT-2 → GUI grounding 与 OSWorld。
+- **T 推理（第 41 课）**：V*、视觉搜索、CoT、自洽投票和测试时扩展。
 
 ## 每门课的固定流程
 
-1. 看本课 `impl/README.md`，先把数据和张量流画出来。
-2. 跑 `impl/run.py` 或 `impl/diagnostic.py`，对照 `impl/results.md` 复现一次。
-3. 读论文和扩展论文，把公式、实现、实验三者对齐。
-4. 读 `code/` 的本地参考实现，写清它和论文/实现的差异。
-5. 做 `real_practice`：真实数据、基线、指标、显存/延迟、失败样例，一个都不能少。
+1. 先读 `lecture.md` 的知识点与原理讲解（课程 README 已内嵌），能合上复述核心公式与数据流。
+2. 看本课 `impl/README.md`，把数据和张量流画出来。
+3. 跑 `impl/run.py` 或 `impl/diagnostic.py`，对照 `impl/results.md` 复现一次。
+4. 读论文和扩展论文，把公式、实现、实验三者对齐。
+5. 读 `code/` 的本地参考实现，写清它和论文/实现的差异。
+6. 做 `real_practice`：真实数据、基线、指标、显存/延迟、失败样例，一个都不能少。
 
 ## 参考源码、权重与论文
 
@@ -84,10 +85,24 @@
 ├── requirements.txt           # 实验依赖
 ├── data/                      # 本地小数据与缓存（gitignore）
 ├── courses/
-│   ├── p0-diagnostic/         # P0 基础诊断
-│   ├── llm-*/                 # LLM 基础
-│   ├── 01-41-*/               # 原有论文与模型案例
-│   └── <new-topic>/           # 多模态方法、方向选修
+│   ├── required/              # 必修主线（第 01–22 课）
+│   │   ├── 01-basic-diagnostics/
+│   │   ├── 02-llm-basics/
+│   │   ├── 03-vision-multimodal/
+│   │   ├── 04-vlm-training/
+│   │   └── 05-data-eval-align/
+│   ├── electives/             # 方向选修（第 23–41 课）
+│   │   ├── 01-generation/
+│   │   ├── 02-audio/
+│   │   ├── 03-video/
+│   │   ├── 04-retrieval-doc/
+│   │   ├── 05-3d-embodied-agent/
+│   │   └── 06-reasoning/
+│   └── case-library/          # 案例库（第 42–64 课）
+│       ├── 01-vision-backbones/
+│       ├── 02-vlm-families/
+│       └── 03-methods/
+│   # 课程目录格式：<类型>/<NN>-<slug>/，例如 required/02-llm-basics/02-transformer/
 ├── docs/
 │   ├── learning-path.md       # 阶段路线、周数和出口标准
 │   ├── foundations.md         # P0 诊断与补课清单

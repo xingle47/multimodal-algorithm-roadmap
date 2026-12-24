@@ -19,7 +19,8 @@
 
 COURSES = [
     {
-        "slug": "01-transformer",
+        "slug": "transformer",
+        "group": "required/02-llm-basics",
         "topic": "Transformer",
         "title": "Attention Is All You Need",
         "authors": "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, Illia Polosukhin",
@@ -49,7 +50,8 @@ COURSES = [
         "practice": "不用 nn.MultiheadAttention，手写 scaled dot-product attention 和多头注意力；用它搭一个最小 decoder-only Transformer，在 tiny Shakespeare 上训练并生成文本。把 Q/K/V、mask、位置编码画成一张图。",
     },
     {
-        "slug": "02-resnet",
+        "slug": "resnet",
+        "group": "case-library/01-vision-backbones",
         "topic": "ResNet",
         "title": "Deep Residual Learning for Image Recognition",
         "authors": "Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun",
@@ -76,7 +78,8 @@ COURSES = [
         "practice": "用 torchvision 在 CIFAR-10 上训练 ResNet-18；再自己实现一个去掉 shortcut 的 plain 版本做对照。记录最佳精度、参数量、训练曲线和退化现象。",
     },
     {
-        "slug": "03-vit",
+        "slug": "vit",
+        "group": "required/03-vision-multimodal",
         "topic": "ViT",
         "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
         "authors": "Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov, Dirk Weissenborn, Xiaohua Zhai, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer, Georg Heigold, Sylvain Gelly, Jakob Uszkoreit, Neil Houlsby",
@@ -103,7 +106,8 @@ COURSES = [
         "practice": "实现一个 ViT-Tiny，在 CIFAR-10 上从头训练；或加载 timm/官方权重做微调。与相近参数量的 ResNet 对比，记录数据量、训练轮数和最终精度。",
     },
     {
-        "slug": "04-swin-transformer",
+        "slug": "swin-transformer",
+        "group": "case-library/01-vision-backbones",
         "topic": "Swin Transformer",
         "title": "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows",
         "authors": "Ze Liu, Yutong Lin, Yue Cao, Han Hu, Yixuan Wei, Zheng Zhang, Stephen Lin, Baining Guo",
@@ -130,7 +134,8 @@ COURSES = [
         "practice": "用 timm 加载 Swin-T，在一个小型分类数据集上微调；打印不同 stage 的 feature map 尺寸，解释层级结构如何为检测/分割服务。",
     },
     {
-        "slug": "05-clip",
+        "slug": "clip",
+        "group": "required/03-vision-multimodal",
         "topic": "CLIP",
         "title": "Learning Transferable Visual Models From Natural Language Supervision",
         "authors": "Alec Radford, Jong Wook Kim, Chris Hallacy, Aditya Ramesh, Gabriel Goh, Sandhini Agarwal, Girish Sastry, Amanda Askell, Pamela Mishkin, Jack Clark, Gretchen Krueger, Ilya Sutskever",
@@ -158,7 +163,8 @@ COURSES = [
         "practice": "用 OpenCLIP 在 CIFAR-10 或 CIFAR-100 图像上做 zero-shot 分类和图文检索；换几组 prompt 模板，记录 top-1 和 R@1，并挑出典型失败样例做误差分析。",
     },
     {
-        "slug": "06-blip",
+        "slug": "blip",
+        "group": "required/03-vision-multimodal",
         "topic": "BLIP",
         "title": "BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation",
         "authors": "Junnan Li, Dongxu Li, Caiming Xiong, Steven Hoi",
@@ -187,7 +193,8 @@ COURSES = [
         "practice": "加载 BLIP 做 image captioning 和 VQA；拿 20-50 张图观察 caption 质量。再手工走一遍 CapFilt 思路：先生成候选 caption，再按图像-文本一致性筛掉明显错误的描述。",
     },
     {
-        "slug": "07-blip-2",
+        "slug": "blip-2",
+        "group": "required/03-vision-multimodal",
         "topic": "BLIP-2",
         "title": "BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models",
         "authors": "Junnan Li, Dongxu Li, Silvio Savarese, Steven Hoi",
@@ -215,7 +222,8 @@ COURSES = [
         "practice": "跑 BLIP-2 推理，记录视觉 query 数量和输入 LLM 的 token 数量；用 50-100 条样本比较 BLIP-2 与 CLIP 在 caption、VQA、检索任务上的适用边界。",
     },
     {
-        "slug": "08-llava",
+        "slug": "llava",
+        "group": "required/04-vlm-training",
         "topic": "LLaVA",
         "title": "Visual Instruction Tuning",
         "authors": "Haotian Liu, Chunyuan Li, Qingyang Wu, Yong Jae Lee",
@@ -243,7 +251,8 @@ COURSES = [
         "practice": "用 LLaVA-1.5-7B 的官方推理示例跑通对话；再用 LLaMA-Factory/QLoRA 在 100-300 条自定义图文指令上微调。对比微调前后的成功案例与失败案例。",
     },
     {
-        "slug": "09-llava-1.5",
+        "slug": "llava-1.5",
+        "group": "required/04-vlm-training",
         "topic": "LLaVA-1.5",
         "title": "Improved Baselines with Visual Instruction Tuning",
         "authors": "Haotian Liu, Chunyuan Li, Yuheng Li, Yong Jae Lee",
@@ -272,7 +281,8 @@ COURSES = [
         "practice": "在 5090 上用 QLoRA 微调 LLaVA-1.5-7B 到一个窄场景（例如票据字段抽取）。准备 100-300 条测试样本，比较 zero-shot 与微调后的指标、显存和推理延迟。",
     },
     {
-        "slug": "10-vlm-survey",
+        "slug": "vlm-survey",
+        "group": "case-library/02-vlm-families",
         "topic": "VLM 入门综述",
         "title": "An Introduction to Vision-Language Modeling",
         "authors": "Florian Bordes, Richard Yuanzhe Pang, Anurag Ajay, Alexander C. Li, Adrien Bardes 等（Meta 及合作机构）",
@@ -297,7 +307,8 @@ COURSES = [
         "note": "这是综述，没有独立官方代码仓库。把它当作地图，不要当作逐行复现的论文。",
     },
     {
-        "slug": "11-qwen-vl",
+        "slug": "qwen-vl",
+        "group": "case-library/02-vlm-families",
         "topic": "Qwen-VL",
         "title": "Qwen-VL: A Versatile Vision-Language Model for Understanding, Localization, Text Reading, and Beyond",
         "authors": "Jinze Bai, Shuai Bai, Shusheng Yang, Shijie Wang, Sinan Tan, Peng Wang, Junyang Lin, Chang Zhou, Jingren Zhou",
@@ -325,7 +336,8 @@ COURSES = [
         "practice": "在 5090 上加载 Qwen-VL-Chat（或量化的同系列模型），测试 OCR 和视觉定位。准备 30 张中文票据/图表/截图，记录输出格式和失败模式。",
     },
     {
-        "slug": "12-qwen2-vl",
+        "slug": "qwen2-vl",
+        "group": "case-library/02-vlm-families",
         "topic": "Qwen2-VL",
         "title": "Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution",
         "authors": "Peng Wang, Shuai Bai, Sinan Tan, Shijie Wang, Zhihao Fan, Jinze Bai 等（Qwen Team）",
@@ -353,7 +365,8 @@ COURSES = [
         "practice": "在 5090 上用 vLLM 部署 Qwen2-VL-7B-Instruct（优先 AWQ），测试不同分辨率图片、OCR 和视频抽帧；记录视觉 token 数、显存和 p95 延迟。",
     },
     {
-        "slug": "13-qwen2.5-vl",
+        "slug": "qwen2.5-vl",
+        "group": "case-library/02-vlm-families",
         "topic": "Qwen2.5-VL",
         "title": "Qwen2.5-VL Technical Report",
         "authors": "Shuai Bai, Keqin Chen, Xuejing Liu, Jialin Wang, Wenbin Ge 等（Qwen Team）",
@@ -381,7 +394,8 @@ COURSES = [
         "practice": "本地部署 Qwen2.5-VL-7B-Instruct，完成三个任务：中文文档 OCR、表格问答、物体定位。与 Qwen2-VL 在 100 条评测上比较准确率、显存和 p95 延迟。",
     },
     {
-        "slug": "14-qwen3-vl",
+        "slug": "qwen3-vl",
+        "group": "case-library/02-vlm-families",
         "topic": "Qwen3-VL",
         "title": "Qwen3-VL Technical Report",
         "authors": "Qwen Team",
@@ -410,7 +424,8 @@ COURSES = [
         "practice": "在 5090 上跑 Qwen3-VL-4B/8B Instruct，测试多图、长文档和视频；比较 instruct 与 thinking 模式的准确率、token 延迟和显存。若显存不足，优先尝试量化版本。",
     },
     {
-        "slug": "15-internvl",
+        "slug": "internvl",
+        "group": "case-library/02-vlm-families",
         "topic": "InternVL",
         "title": "InternVL: Scaling up Vision Foundation Models and Aligning for Generic Visual-Linguistic Tasks",
         "authors": "Zhe Chen 等（OpenGVLab / Shanghai AI Laboratory）",
@@ -437,7 +452,8 @@ COURSES = [
         "practice": "加载 InternVL-Chat 初代或 1.5 版本，做 OCR/VQA 推理；用 20-30 张图记录显存占用和响应时间。重点阅读官方 README 中数据与训练阶段的说明。",
     },
     {
-        "slug": "16-internvl-1.5",
+        "slug": "internvl-1.5",
+        "group": "case-library/02-vlm-families",
         "topic": "InternVL 1.5",
         "title": "How Far Are We to GPT-4V? Closing the Gap to Commercial Multimodal Models with Open-Source Suites",
         "authors": "Zhe Chen, Weiyun Wang 等（InternVL Team）",
@@ -465,7 +481,8 @@ COURSES = [
         "practice": "用 vLLM 或 transformers 部署 InternVL-Chat-V1-5，测试不同分辨率/tile 配置对 OCR 和图表问答的影响；记录视觉 token 数和显存。",
     },
     {
-        "slug": "17-internvl-2.5",
+        "slug": "internvl-2.5",
+        "group": "case-library/02-vlm-families",
         "topic": "InternVL 2.5",
         "title": "Expanding Performance Boundaries of Open-Source Multimodal Models with Model, Data, and Test-Time Scaling",
         "authors": "Zhe Chen 等（InternVL Team）",
@@ -493,7 +510,8 @@ COURSES = [
         "practice": "在 5090 上跑 InternVL2_5-8B，做一个 100 条的 OCR/图表评测；如果资源允许，对比 original 与 MPO 版本，记录准确率与输出风格差异。",
     },
     {
-        "slug": "18-internvl3",
+        "slug": "internvl3",
+        "group": "case-library/02-vlm-families",
         "topic": "InternVL3",
         "title": "InternVL3: Exploring Advanced Training and Test-Time Recipes for Open-Source Multimodal Models",
         "authors": "Jinguo Zhu, Weiyun Wang 等（InternVL Team）",
@@ -521,7 +539,8 @@ COURSES = [
         "practice": "本地运行 InternVL3-8B，对比 InternVL2.5-8B 在 OCR、图表、多图任务上的输出；尝试用官方 prompt 模板复现一组评测结果。",
     },
     {
-        "slug": "19-internvl-3.5",
+        "slug": "internvl-3.5",
+        "group": "case-library/02-vlm-families",
         "topic": "InternVL 3.5",
         "title": "InternVL3.5: Advancing Open-Source Multimodal Models in Versatility, Reasoning, and Efficiency",
         "authors": "Weiyun Wang, Zhangwei Gao 等（InternVL Team）",
@@ -549,7 +568,8 @@ COURSES = [
         "practice": "在 5090 上跑 InternVL3_5-8B，测试多图、视频和 grounding；记录吞吐、显存和延迟。与 InternVL3-8B 做 50 条对比。",
     },
     {
-        "slug": "20-glm-4.1v-4.5v",
+        "slug": "glm-4.1v-4.5v",
+        "group": "case-library/02-vlm-families",
         "topic": "GLM-4.1V / GLM-4.5V",
         "title": "GLM-4.5V and GLM-4.1V-Thinking: Towards Versatile Multimodal Reasoning with Scalable Reinforcement Learning",
         "authors": "GLM-V Team（Zhipu AI / Z.ai）",
@@ -577,7 +597,8 @@ COURSES = [
         "practice": "在 5090 上加载 GLM-4.1V-9B-Thinking（优先量化）做图表推理和 OCR；记录 thinking 输出长度、显存和延迟，并与 Qwen2.5-VL-7B 在同 20 条样本上对比。",
     },
     {
-        "slug": "21-minicpm-v",
+        "slug": "minicpm-v",
+        "group": "case-library/02-vlm-families",
         "topic": "MiniCPM-V",
         "title": "MiniCPM-V: A GPT-4V Level MLLM on Your Phone",
         "authors": "Tianyu Yu, Yuan Yao 等（OpenBMB / 清华大学等）",
@@ -604,7 +625,8 @@ COURSES = [
         "practice": "在 5090 上运行 MiniCPM-V-2_6 的 int4 版本，测试多图、视频和 OCR；记录显存与延迟，并与 Qwen2.5-VL-7B 做 20 条样本对比。",
     },
     {
-        "slug": "22-minicpm-v-4.5",
+        "slug": "minicpm-v-4.5",
+        "group": "case-library/02-vlm-families",
         "topic": "MiniCPM-V 4.5",
         "title": "MiniCPM-V 4.5: Cooking Efficient MLLMs via Architecture, Data, and Training Recipes",
         "authors": "Tianyu Yu 等（MiniCPM-V Team / OpenBMB）",
@@ -631,7 +653,8 @@ COURSES = [
         "practice": "本地运行 MiniCPM-V-4_5，测试视频高帧率理解和长文档 OCR；比较 bf16 与 int4/GGUF 的显存、吞吐和回答质量。",
     },
     {
-        "slug": "23-deepseek-vl",
+        "slug": "deepseek-vl",
+        "group": "case-library/02-vlm-families",
         "topic": "DeepSeek-VL",
         "title": "DeepSeek-VL: Towards Real-World Vision-Language Understanding",
         "authors": "Haoyu Lu, Wen Liu, Bo Zhang 等（DeepSeek-AI）",
@@ -660,7 +683,8 @@ COURSES = [
         "practice": "跑 DeepSeek-VL-7B-Chat 做 OCR、图表和网页截图理解；准备 30 张真实截图，与 Qwen2.5-VL-7B 做定性对比。若显存允许，尝试 DeepSeek-VL2 的量化版本。",
     },
     {
-        "slug": "24-paligemma",
+        "slug": "paligemma",
+        "group": "case-library/02-vlm-families",
         "topic": "PaliGemma",
         "title": "PaliGemma: A versatile 3B VLM for transfer",
         "authors": "Lucas Beyer 等（Google DeepMind）",
@@ -689,7 +713,8 @@ COURSES = [
         "note": "原清单里的 “PileGemma” 按公开资料应指 Google 的 PaliGemma；本目录统一使用 PaliGemma。",
     },
     {
-        "slug": "25-seed1.5-vl",
+        "slug": "seed1.5-vl",
+        "group": "case-library/02-vlm-families",
         "topic": "Seed1.5-VL",
         "title": "Seed1.5-VL Technical Report",
         "authors": "Dong Guo, Faming Wu, Feida Zhu 等（ByteDance Seed）",
@@ -717,7 +742,8 @@ COURSES = [
         "note": "官方仓库目前更偏示例与 API；是否能下载完整权重以仓库为准。5090 实践重点是复现小规模对照与读配方。",
     },
     {
-        "slug": "26-kimi-vl",
+        "slug": "kimi-vl",
+        "group": "case-library/02-vlm-families",
         "topic": "Kimi-VL",
         "title": "Kimi-VL Technical Report",
         "authors": "Kimi Team（Moonshot AI）",

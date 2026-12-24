@@ -2,9 +2,9 @@
 
 Examples:
     python scripts/fetch_assets.py --code --papers --docs-only
-    python scripts/fetch_assets.py --only 03-vit,04-swin-transformer --code
+    python scripts/fetch_assets.py --only vit,swin-transformer --code
     python scripts/fetch_assets.py --weights
-    python scripts/fetch_assets.py --weights --all-weights --only 03-vit
+    python scripts/fetch_assets.py --weights --all-weights --only vit
 
 By default (no mode flags) it clones PyTorch code, downloads paper PDFs and
 regenerates docs/assets.md. It does NOT download the selected model weights
@@ -34,6 +34,11 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 from course_catalog import COURSES  # noqa: E402
 from asset_catalog import ASSETS  # noqa: E402
+from curriculum import ORDERED_COURSES, course_code, course_rel, course_route  # noqa: E402
+
+
+def course_dir(slug: str) -> Path:
+    return ROOT / course_route(slug)
 
 try:
     from huggingface_hub import HfApi, snapshot_download  # noqa: E402
@@ -80,7 +85,7 @@ def safe_rmtree(path: Path) -> None:
 
 
 def code_target(slug: str, item: dict) -> Path:
-    return COURSES_DIR / slug / "code" / item["dir"]
+    return course_dir(slug) / "code" / item["dir"]
 
 
 def code_ready(slug: str, item: dict) -> bool:
@@ -95,7 +100,7 @@ def code_ready(slug: str, item: dict) -> bool:
 
 
 def weight_target(slug: str, item: dict) -> Path:
-    return COURSES_DIR / slug / "weights" / item["local"]
+    return course_dir(slug) / "weights" / item["local"]
 
 
 def clone_code(slug: str, item: dict, *, force: bool = False) -> bool:
@@ -179,7 +184,7 @@ def clone_code(slug: str, item: dict, *, force: bool = False) -> bool:
 
 def write_code_sources(slug: str) -> None:
     """Write a provenance note for the vendored reference code."""
-    code_dir = COURSES_DIR / slug / "code"
+    code_dir = course_dir(slug) / "code"
     if not code_dir.exists():
         return
     lines = ["# 本课 PyTorch 源码", ""]
@@ -219,7 +224,7 @@ def write_code_sources(slug: str) -> None:
 
 def download_paper(slug: str, course: dict, *, force: bool = False) -> bool:
     """Download the arXiv PDF into the course's paper/ directory."""
-    paper_dir = COURSES_DIR / slug / "paper"
+    paper_dir = course_dir(slug) / "paper"
     paper_dir.mkdir(parents=True, exist_ok=True)
     destination = paper_dir / "paper.pdf"
     if destination.exists() and destination.stat().st_size > 20_000 and not force:
@@ -294,7 +299,7 @@ def download_weight(slug: str, item: dict, *, force: bool = False, include_skipp
 
 
 def write_weight_sources(slug: str, statuses: dict[str, str]) -> None:
-    weights_dir = COURSES_DIR / slug / "weights"
+    weights_dir = course_dir(slug) / "weights"
     if not weights_dir.exists():
         return
     lines = ["# 本课权重", ""]
@@ -313,7 +318,7 @@ def write_weight_sources(slug: str, statuses: dict[str, str]) -> None:
 
 def ensure_paper_readme(slug: str, course: dict) -> None:
     """Create a tracked reading page; PDF itself remains local/gitignored."""
-    paper_dir = COURSES_DIR / slug / "paper"
+    paper_dir = course_dir(slug) / "paper"
     paper_dir.mkdir(parents=True, exist_ok=True)
     readme = paper_dir / "README.md"
     if readme.exists():
@@ -348,7 +353,7 @@ def code_status(slug: str, item: dict) -> str:
 
 
 def paper_status(slug: str) -> str:
-    pdf = COURSES_DIR / slug / "paper" / "paper.pdf"
+    pdf = course_dir(slug) / "paper" / "paper.pdf"
     return "已下载" if pdf.exists() and pdf.stat().st_size > 20_000 else "待下载"
 
 
@@ -367,15 +372,16 @@ def generate_assets_doc() -> None:
     lines = [
         "# 参考源码、权重与论文状态",
         "",
-        "> `courses/<slug>/code/` 中的参考 PyTorch 源码已纳入 Git（保留上游 commit、LICENSE；为控制体积裁剪了图片、视频、PDF、权重和大体积数据）。",
-        "> `courses/<slug>/weights/` 和 `courses/<slug>/paper/paper.pdf` 仍只保存在本地，不提交到 Git（体积与第三方许可原因）。",
+        "> `courses/<类型>/<NN>-<slug>/code/` 中的参考 PyTorch 源码已纳入 Git（保留上游 commit、LICENSE；为控制体积裁剪了图片、视频、PDF、权重和大体积数据）。",
+        "> `courses/<类型>/<NN>-<slug>/weights/` 和 `courses/<类型>/<NN>-<slug>/paper/paper.pdf` 仍只保存在本地，不提交到 Git（体积与第三方许可原因）。",
         "> 此表由 `scripts/fetch_assets.py` 根据本地目录状态生成，上游链接是权威来源。",
         "",
         "## 路径约定",
         "",
-        "- 源码：`courses/<slug>/code/<repo>/`",
-        "- 权重：`courses/<slug>/weights/<model>/`",
-        "- 论文：`courses/<slug>/paper/paper.pdf`",
+        "- 课程目录：`courses/<required|electives|case-library>/<类型>/<NN>-<slug>/`",
+        "- 源码：`courses/<类型>/<NN>-<slug>/code/<repo>/`",
+        "- 权重：`courses/<类型>/<NN>-<slug>/weights/<model>/`",
+        "- 论文：`courses/<类型>/<NN>-<slug>/paper/paper.pdf`",
         "",
         "## 总计",
         "",
@@ -391,7 +397,7 @@ def generate_assets_doc() -> None:
     weight_selected = sum(1 for v in ASSETS.values() for item in v["weights"] if item.get("download"))
     weight_done = sum(1 for slug, v in ASSETS.items() for item in v["weights"] if has_weight_files(weight_target(slug, item)))
     paper_done = sum(1 for course in COURSES if paper_status(course["slug"]) == "已下载")
-    hf_code_ready = (COURSES_DIR / "26-kimi-vl" / "code" / "Kimi-VL-HF").exists()
+    hf_code_ready = (course_dir("kimi-vl") / "code" / "Kimi-VL-HF").exists()
     lines.extend(
         [
             f"- GitHub 参考源码：{code_done}/{code_total} 个仓库已纳入 Git",
@@ -405,7 +411,7 @@ def generate_assets_doc() -> None:
             "|---:|---|---|---|---|",
         ]
     )
-    for index, course in enumerate(COURSES, start=1):
+    for course in ORDERED_COURSES:
         slug = course["slug"]
         asset = ASSETS[slug]
         code_parts = [
@@ -423,8 +429,8 @@ def generate_assets_doc() -> None:
             "| "
             + " | ".join(
                 [
-                    str(index),
-                    f"[{course['topic']}](../courses/{slug}/README.md)",
+                    course_code(course),
+                    f"[{course['topic']}](../{course_route(slug)}/README.md)",
                     code_cell,
                     weight_cell,
                     paper_cell,
@@ -438,7 +444,7 @@ def generate_assets_doc() -> None:
         note = ASSETS[slug].get("weights_note")
         if note:
             lines.append(f"- **{course['topic']}**：{note}")
-    lines.extend(["", "## 使用方式", "", "```bash", "# 克隆所有 PyTorch 源码并下载论文", "python scripts/fetch_assets.py", "", "# 下载默认选中的小权重", "python scripts/fetch_assets.py --weights", "", "# 强制重下指定课程", "python scripts/fetch_assets.py --only 03-vit --code --force", "```", ""])
+    lines.extend(["", "## 使用方式", "", "```bash", "# 克隆所有 PyTorch 源码并下载论文", "python scripts/fetch_assets.py", "", "# 下载默认选中的小权重", "python scripts/fetch_assets.py --weights", "", "# 强制重下指定课程", "python scripts/fetch_assets.py --only vit --code --force", "```", ""])
     (docs_dir / "assets.md").write_text("\n".join(lines), encoding="utf-8")
 
 

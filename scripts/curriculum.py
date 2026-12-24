@@ -1,7 +1,8 @@
-"""课程分层、路线顺序和进度视图。
+"""课程分层、路线顺序和目录路径。
 
-旧目录名保持不动（01-... 到 41-...），新课程使用语义化 slug。
-课程编号使用显式 code；路线顺序由本文件的 STAGES 决定。
+课程按学习顺序统一编号 01–64（见 COURSE_NUMBER_BY_SLUG）；
+目录为 courses/<group>/<NN>-<slug>/，group 来自课程条目的 group 字段。
+顺序由本文件的 STAGES 决定。
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ STAGES: list[dict] = [
         "tier": "required",
         "description": "语言侧从 attention 到位置编码、优化器和推理效率，全部是 VLM 的前置。",
         "slugs": [
-            "01-transformer",
+            "transformer",
             "llm-foundations",
             "llm-position-encoding",
             "llm-training-optimizers",
@@ -42,14 +43,14 @@ STAGES: list[dict] = [
         "tier": "required",
         "description": "视觉自监督、对比对齐、融合结构，以及 BLIP 到 Flamingo 的连接路线。",
         "slugs": [
-            "03-vit",
+            "vit",
             "self-supervised-vision",
-            "05-clip",
-            "28-siglip",
+            "clip",
+            "siglip",
             "multimodal-fusion",
-            "06-blip",
-            "07-blip-2",
-            "27-flamingo",
+            "blip",
+            "blip-2",
+            "flamingo",
         ],
     },
     {
@@ -58,11 +59,11 @@ STAGES: list[dict] = [
         "tier": "required",
         "description": "从视觉指令微调到设计空间、数据配方和多任务 VLM。",
         "slugs": [
-            "08-llava",
-            "09-llava-1.5",
-            "31-prismatic-vlms",
-            "32-what-matters-vlm",
-            "34-llava-onevision",
+            "llava",
+            "llava-1.5",
+            "prismatic-vlms",
+            "what-matters-vlm",
+            "llava-onevision",
         ],
     },
     {
@@ -85,9 +86,9 @@ STAGES: list[dict] = [
             "diffusion-models",
             "vq-autoregressive-generation",
             "flow-matching-dit",
-            "36-florence-2",
-            "37-show-o",
-            "38-janus",
+            "florence-2",
+            "show-o",
+            "janus",
         ],
     },
     {
@@ -98,7 +99,7 @@ STAGES: list[dict] = [
         "slugs": [
             "speech-recognition",
             "audio-language-models",
-            "39-qwen2.5-omni",
+            "qwen2.5-omni",
         ],
     },
     {
@@ -108,7 +109,7 @@ STAGES: list[dict] = [
         "description": "视频时序建模、长视频 token 压缩与视频 VLM。",
         "slugs": [
             "video-temporal-modeling",
-            "41-video-llava",
+            "video-llava",
             "long-video-understanding",
         ],
     },
@@ -119,7 +120,7 @@ STAGES: list[dict] = [
         "description": "检索/RAG、late interaction 与 OCR/文档理解。",
         "slugs": [
             "multimodal-retrieval",
-            "40-colpali",
+            "colpali",
             "ocr-document-understanding",
         ],
     },
@@ -147,29 +148,29 @@ STAGES: list[dict] = [
         "tier": "case",
         "description": "宽覆盖的参考案例：按需要读，不要求逐篇精读，也不进入必做进度。",
         "slugs": [
-            "02-resnet",
-            "04-swin-transformer",
-            "10-vlm-survey",
-            "11-qwen-vl",
-            "12-qwen2-vl",
-            "13-qwen2.5-vl",
-            "14-qwen3-vl",
-            "15-internvl",
-            "16-internvl-1.5",
-            "17-internvl-2.5",
-            "18-internvl3",
-            "19-internvl-3.5",
-            "20-glm-4.1v-4.5v",
-            "21-minicpm-v",
-            "22-minicpm-v-4.5",
-            "23-deepseek-vl",
-            "24-paligemma",
-            "25-seed1.5-vl",
-            "26-kimi-vl",
-            "29-imagebind",
-            "30-instructblip",
-            "33-cambrian-1",
-            "35-molmo",
+            "resnet",
+            "swin-transformer",
+            "vlm-survey",
+            "qwen-vl",
+            "qwen2-vl",
+            "qwen2.5-vl",
+            "qwen3-vl",
+            "internvl",
+            "internvl-1.5",
+            "internvl-2.5",
+            "internvl3",
+            "internvl-3.5",
+            "glm-4.1v-4.5v",
+            "minicpm-v",
+            "minicpm-v-4.5",
+            "deepseek-vl",
+            "paligemma",
+            "seed1.5-vl",
+            "kimi-vl",
+            "imagebind",
+            "instructblip",
+            "cambrian-1",
+            "molmo",
         ],
     },
 ]
@@ -201,20 +202,78 @@ TIER_LABELS = {
 }
 TIER_ORDER = {"required": 0, "elective": 1, "case": 2}
 
+# 全局编号 01-64 按学习顺序排列；目录位置由 group 决定。
+COURSE_NUMBER_BY_SLUG: dict[str, str] = {
+    slug: f"{index:02d}" for index, slug in enumerate(ROUTE_ORDER, start=1)
+}
+COURSE_GROUP_BY_SLUG: dict[str, str] = {course["slug"]: course["group"] for course in ORDERED_COURSES}
+GROUP_LABELS: dict[str, str] = {
+    "required/01-basic-diagnostics": "必修 · P0 基础诊断",
+    "required/02-llm-basics": "必修 · L LLM 基础",
+    "required/03-vision-multimodal": "必修 · M1 视觉与跨模态基础",
+    "required/04-vlm-training": "必修 · M2 VLM 架构与训练",
+    "required/05-data-eval-align": "必修 · M3 数据、评测与对齐",
+    "electives/01-generation": "选修 · G 生成模型",
+    "electives/02-audio": "选修 · A 音频与语音",
+    "electives/03-video": "选修 · V 视频",
+    "electives/04-retrieval-doc": "选修 · R 检索与文档",
+    "electives/05-3d-embodied-agent": "选修 · E 3D、具身与 Agent",
+    "electives/06-reasoning": "选修 · T 多模态推理",
+    "case-library/01-vision-backbones": "案例库 · 视觉骨干",
+    "case-library/02-vlm-families": "案例库 · VLM 模型家族",
+    "case-library/03-methods": "案例库 · 方法与专题",
+}
+_TIER_GROUP_PREFIX = {
+    "required": "required/",
+    "elective": "electives/",
+    "case": "case-library/",
+}
+for _course in ORDERED_COURSES:
+    _group = _course.get("group")
+    if not _group:
+        raise ValueError(f"课程缺少 group 字段：{_course['slug']}")
+    _tier = STAGE_BY_SLUG[_course["slug"]]["tier"]
+    if not _group.startswith(_TIER_GROUP_PREFIX[_tier]):
+        raise ValueError(f"课程 {_course['slug']} 的 group={_group} 与 tier={_tier} 不匹配")
+    if _group not in GROUP_LABELS:
+        raise ValueError(f"未登记的 group 标签：{_group}")
+
+
+def _slug_of(course_or_slug: str | dict) -> str:
+    return course_or_slug if isinstance(course_or_slug, str) else course_or_slug["slug"]
+
 
 def stage_of(course_or_slug: str | dict) -> dict:
-    slug = course_or_slug if isinstance(course_or_slug, str) else course_or_slug["slug"]
-    return STAGE_BY_SLUG[slug]
+    return STAGE_BY_SLUG[_slug_of(course_or_slug)]
 
 
 def tier_of(course_or_slug: str | dict) -> str:
     return stage_of(course_or_slug)["tier"]
 
 
-def course_code(course: dict) -> str:
-    if course.get("code"):
-        return str(course["code"])
-    return course["slug"].split("-", 1)[0]
+def course_code(course: str | dict) -> str:
+    """全局两位编号（01-64），按学习顺序。"""
+    return COURSE_NUMBER_BY_SLUG[_slug_of(course)]
+
+
+def course_dirname(course_or_slug: str | dict) -> str:
+    slug = _slug_of(course_or_slug)
+    return f"{course_code(slug)}-{slug}"
+
+
+def course_rel(course_or_slug: str | dict) -> str:
+    """相对 courses/ 的目录路径，例如 required/02-llm-basics/02-transformer。"""
+    slug = _slug_of(course_or_slug)
+    return f"{COURSE_GROUP_BY_SLUG[slug]}/{course_dirname(slug)}"
+
+
+def course_route(course_or_slug: str | dict) -> str:
+    """相对仓库根目录的目录路径，例如 courses/required/02-llm-basics/02-transformer。"""
+    return f"courses/{course_rel(course_or_slug)}"
+
+
+def group_label(group: str) -> str:
+    return GROUP_LABELS.get(group, group)
 
 
 def course_label(course: dict) -> str:
@@ -262,6 +321,9 @@ def iter_stage_courses() -> Iterable[tuple[dict, list[dict]]]:
 
 __all__ = [
     "COURSE_BY_SLUG",
+    "COURSE_GROUP_BY_SLUG",
+    "COURSE_NUMBER_BY_SLUG",
+    "GROUP_LABELS",
     "ORDERED_COURSES",
     "ROUTE_ORDER",
     "STAGES",
@@ -270,8 +332,12 @@ __all__ = [
     "case_courses",
     "counts_by_tier",
     "course_code",
+    "course_dirname",
     "course_label",
+    "course_rel",
+    "course_route",
     "elective_courses",
+    "group_label",
     "iter_stage_courses",
     "prerequisites_text",
     "required_courses",

@@ -45,7 +45,7 @@ def weight(
 
 
 ASSETS: dict[str, dict] = {
-    "01-transformer": {
+    "transformer": {
         "code": [
             code(
                 "harvardnlp/annotated-transformer",
@@ -56,7 +56,7 @@ ASSETS: dict[str, dict] = {
         "weights": [],
         "weights_note": "《Attention Is All You Need》原文没有公开统一的预训练权重；本课用 Tiny Shakespeare 从零训练。",
     },
-    "02-resnet": {
+    "resnet": {
         "code": [
             code(
                 "kuangliu/pytorch-cifar",
@@ -67,7 +67,7 @@ ASSETS: dict[str, dict] = {
         "weights": [],
         "weights_note": "ResNet-18/50 的 PyTorch 官方权重可直接用 torchvision.models 的 ResNet18_Weights/ResNet50_Weights 获取；本课从零训练 MiniResNet。",
     },
-    "03-vit": {
+    "vit": {
         "code": [
             code(
                 "lucidrains/vit-pytorch",
@@ -80,49 +80,49 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "04-swin-transformer": {
+    "swin-transformer": {
         "code": [code("microsoft/Swin-Transformer", kind="official_pytorch")],
         "weights": [
             weight("microsoft/swin-tiny-patch4-window7-224", download=True, size_gb=0.32)
         ],
         "weights_note": "",
     },
-    "05-clip": {
+    "clip": {
         "code": [code("openai/CLIP", kind="official_pytorch")],
         "weights": [
             weight("openai/clip-vit-base-patch32", download=True, size_gb=1.69)
         ],
         "weights_note": "",
     },
-    "06-blip": {
+    "blip": {
         "code": [code("salesforce/BLIP", kind="official_pytorch")],
         "weights": [
             weight("Salesforce/blip-image-captioning-base", download=True, size_gb=1.84)
         ],
         "weights_note": "",
     },
-    "07-blip-2": {
+    "blip-2": {
         "code": [code("salesforce/LAVIS", kind="official_pytorch", dir="LAVIS")],
         "weights": [
             weight("Salesforce/blip2-opt-2.7b", download=False, size_gb=28.39, note="体积大，后续按需拉取")
         ],
         "weights_note": "",
     },
-    "08-llava": {
+    "llava": {
         "code": [code("haotian-liu/LLaVA", kind="official_pytorch")],
         "weights": [
             weight("liuhaotian/llava-v1.5-7b", download=False, size_gb=12.63, note="原版权重可从项目页获取；该目录体积较大，默认不拉取")
         ],
         "weights_note": "",
     },
-    "09-llava-1.5": {
+    "llava-1.5": {
         "code": [code("haotian-liu/LLaVA", kind="official_pytorch")],
         "weights": [
             weight("liuhaotian/llava-v1.5-7b", download=False, size_gb=12.63, note="7B 权重约 12.6GB，默认不拉取")
         ],
         "weights_note": "",
     },
-    "10-vlm-survey": {
+    "vlm-survey": {
         "code": [
             code(
                 "openai/CLIP",
@@ -133,14 +133,14 @@ ASSETS: dict[str, dict] = {
         "weights": [],
         "weights_note": "综述没有模型权重；CLIP 参考源码不包含权重。",
     },
-    "11-qwen-vl": {
+    "qwen-vl": {
         "code": [code("QwenLM/Qwen-VL", kind="official_pytorch")],
         "weights": [
             weight("Qwen/Qwen-VL-Chat-Int4", download=False, size_gb=9.08, note="官方 Int4 权重约 9GB，默认不拉取")
         ],
         "weights_note": "",
     },
-    "12-qwen2-vl": {
+    "qwen2-vl": {
         "code": [
             code(
                 "QwenLM/Qwen2-VL",
@@ -153,7 +153,7 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "13-qwen2.5-vl": {
+    "qwen2.5-vl": {
         "code": [
             code(
                 "QwenLM/Qwen2.5-VL",
@@ -166,70 +166,70 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "14-qwen3-vl": {
+    "qwen3-vl": {
         "code": [code("QwenLM/Qwen3-VL", kind="official_pytorch")],
         "weights": [
             weight("Qwen/Qwen3-VL-2B-Instruct", download=True, size_gb=3.97)
         ],
         "weights_note": "",
     },
-    "15-internvl": {
+    "internvl": {
         "code": [code("OpenGVLab/InternVL", kind="official_pytorch")],
         "weights": [
             weight("OpenGVLab/InternVL-Chat-V1-5", download=False, size_gb=47.53, note="体积大，默认不拉取")
         ],
         "weights_note": "",
     },
-    "16-internvl-1.5": {
+    "internvl-1.5": {
         "code": [code("OpenGVLab/InternVL", kind="official_pytorch")],
         "weights": [
             weight("OpenGVLab/InternVL-Chat-V1-5", download=False, size_gb=47.53, note="V1-5 权重约 47GB，默认不拉取")
         ],
         "weights_note": "",
     },
-    "17-internvl-2.5": {
+    "internvl-2.5": {
         "code": [code("OpenGVLab/InternVL", kind="official_pytorch")],
         "weights": [
             weight("OpenGVLab/InternVL2_5-1B", download=True, size_gb=1.76)
         ],
         "weights_note": "",
     },
-    "18-internvl3": {
+    "internvl3": {
         "code": [code("OpenGVLab/InternVL", kind="official_pytorch")],
         "weights": [
             weight("OpenGVLab/InternVL3-2B", download=False, size_gb=3.90, note="2B 权重，后续按需拉取")
         ],
         "weights_note": "",
     },
-    "19-internvl-3.5": {
+    "internvl-3.5": {
         "code": [code("OpenGVLab/InternVL", kind="official_pytorch")],
         "weights": [
             weight("OpenGVLab/InternVL3_5-2B", download=False, size_gb=4.39, note="2B 权重，后续按需拉取")
         ],
         "weights_note": "",
     },
-    "20-glm-4.1v-4.5v": {
+    "glm-4.1v-4.5v": {
         "code": [code("zai-org/GLM-V", kind="official_pytorch")],
         "weights": [
             weight("zai-org/GLM-4.1V-9B-Thinking", download=False, size_gb=19.19, note="9B 权重约 19GB，默认不拉取")
         ],
         "weights_note": "",
     },
-    "21-minicpm-v": {
+    "minicpm-v": {
         "code": [code("OpenBMB/MiniCPM-V", kind="official_pytorch")],
         "weights": [
             weight("openbmb/MiniCPM-V-2_6", download=False, size_gb=15.10, note="模型卡为 gated，且约 15GB；默认不拉取")
         ],
         "weights_note": "",
     },
-    "22-minicpm-v-4.5": {
+    "minicpm-v-4.5": {
         "code": [code("OpenBMB/MiniCPM-V", kind="official_pytorch")],
         "weights": [
             weight("openbmb/MiniCPM-V-4_5", download=False, size_gb=16.21, note="8B 权重约 16GB，默认不拉取")
         ],
         "weights_note": "",
     },
-    "23-deepseek-vl": {
+    "deepseek-vl": {
         "code": [
             code("deepseek-ai/DeepSeek-VL", kind="official_pytorch"),
             code("deepseek-ai/DeepSeek-VL2", kind="official_pytorch"),
@@ -240,7 +240,7 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "24-paligemma": {
+    "paligemma": {
         "code": [
             code(
                 "huggingface/transformers",
@@ -255,12 +255,12 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "25-seed1.5-vl": {
+    "seed1.5-vl": {
         "code": [code("ByteDance-Seed/Seed1.5-VL", kind="official_pytorch")],
         "weights": [],
         "weights_note": "官方仓库以样例/API 为主，未发现可直接下载的完整权重；以仓库当前开放范围为准。",
     },
-    "26-kimi-vl": {
+    "kimi-vl": {
         "code": [
             code(
                 "MoonshotAI/Kimi-VL",
@@ -273,7 +273,7 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "27-flamingo": {
+    "flamingo": {
         "code": [
             code(
                 "mlfoundations/open_flamingo",
@@ -286,7 +286,7 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "28-siglip": {
+    "siglip": {
         "code": [
             code(
                 "mlfoundations/open_clip",
@@ -299,12 +299,12 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "29-imagebind": {
+    "imagebind": {
         "code": [code("facebookresearch/ImageBind", kind="official_pytorch")],
         "weights": [],
         "weights_note": "权重通过官方仓库的 download 脚本获取（imagebind_huge.pth），非 Hugging Face; 代码和权重为非商业研究许可。",
     },
-    "30-instructblip": {
+    "instructblip": {
         "code": [code("salesforce/LAVIS", kind="official_pytorch")],
         "weights": [
             weight("Salesforce/instructblip-vicuna-7b", download=False, size_gb=58.97, note="体积大，默认不拉取"),
@@ -312,12 +312,12 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "31-prismatic-vlms": {
+    "prismatic-vlms": {
         "code": [code("TRI-ML/prismatic-vlms", kind="official_pytorch")],
         "weights": [],
         "weights_note": "权重未自动拉取；官方仓库说明的预训练 checkpoint 需要根据模型卡权限下载。",
     },
-    "32-what-matters-vlm": {
+    "what-matters-vlm": {
         "code": [
             code(
                 "huggingface/transformers",
@@ -332,14 +332,14 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "33-cambrian-1": {
+    "cambrian-1": {
         "code": [code("cambrian-mllm/cambrian", kind="official_pytorch")],
         "weights": [
             weight("nyu-visionx/cambrian-phi3-3b", download=False, size_gb=15.25, note="3B 权重约 15GB，默认不拉取")
         ],
         "weights_note": "",
     },
-    "34-llava-onevision": {
+    "llava-onevision": {
         "code": [code("LLaVA-VL/LLaVA-NeXT", kind="official_pytorch")],
         "weights": [
             weight("lmms-lab/llava-onevision-qwen2-0.5b-ov", download=True, size_gb=1.68),
@@ -347,14 +347,14 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "35-molmo": {
+    "molmo": {
         "code": [code("allenai/molmo", kind="official_pytorch")],
         "weights": [
             weight("allenai/Molmo-7B-D-0924", download=False, size_gb=29.89, note="7B 权重约 30GB，默认不拉取")
         ],
         "weights_note": "",
     },
-    "36-florence-2": {
+    "florence-2": {
         "code": [
             code(
                 "huggingface/transformers",
@@ -369,14 +369,14 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "37-show-o": {
+    "show-o": {
         "code": [code("showlab/Show-o", kind="official_pytorch")],
         "weights": [
             weight("showlab/show-o", download=False, size_gb=5.39, note="统一生成权重约 5GB，后续按需拉取")
         ],
         "weights_note": "",
     },
-    "38-janus": {
+    "janus": {
         "code": [code("deepseek-ai/Janus", kind="official_pytorch")],
         "weights": [
             weight("deepseek-ai/Janus-1.3B", download=False, size_gb=3.90, note="1.3B 权重，后续按需拉取"),
@@ -384,21 +384,21 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
-    "39-qwen2.5-omni": {
+    "qwen2.5-omni": {
         "code": [code("QwenLM/Qwen2.5-Omni", kind="official_pytorch")],
         "weights": [
             weight("Qwen/Qwen2.5-Omni-3B", download=False, size_gb=11.17, note="3B 权重约 11GB，默认不拉取")
         ],
         "weights_note": "",
     },
-    "40-colpali": {
+    "colpali": {
         "code": [code("illuin-tech/colpali", kind="official_pytorch")],
         "weights": [
             weight("vidore/colpali-v1.3", download=True, size_gb=0.11)
         ],
         "weights_note": "",
     },
-    "41-video-llava": {
+    "video-llava": {
         "code": [code("PKU-YuanGroup/Video-LLaVA", kind="official_pytorch")],
         "weights": [
             weight("LanguageBind/Video-LLaVA-7B-hf", download=False, size_gb=13.72, note="7B 权重约 14GB，默认不拉取")

@@ -1,8 +1,8 @@
 # P0 基础诊断与补课清单
 
-> 配套课程：[P0.1 · 基础诊断（数学·PyTorch·评测）](../courses/p0-diagnostic/README.md)  
+> 配套课程：[第 01 课 · 基础诊断（数学·PyTorch·评测）](../courses/required/01-basic-diagnostics/01-p0-diagnostic/README.md)  
 > 学习路线：[learning-path.md](learning-path.md) ｜ 环境：[rtx5090-setup.md](rtx5090-setup.md)  
-> 诊断脚本：`courses/p0-diagnostic/impl/diagnostic.py`
+> 诊断脚本：`courses/required/01-basic-diagnostics/01-p0-diagnostic/impl/diagnostic.py`
 
 P0 不是"再上一遍数学课"，而是**门禁**：确认你在开始 Transformer / VLM 之前，数学、PyTorch、评测和显存估算没有硬缺口。
 规则只有一条：**5 个模块，任一模块低于 80% 就先补，补完 2 周后再测**；不要凭"大概会"跳过。
@@ -13,14 +13,14 @@ P0 不是"再上一遍数学课"，而是**门禁**：确认你在开始 Transfo
 
 ```bash
 # 交互答题（选择题 + 自动检查你写的 self_check.py）
-.venv\Scripts\python.exe courses\p0-diagnostic\impl\diagnostic.py
+.venv\Scripts\python.exe courses\required\01-basic-diagnostics\01-p0-diagnostic\impl\diagnostic.py
 
 # 非交互：直接传 20 个按题号顺序的答案（逗号或空格分隔；下面只是格式示例，不是答案）
-.venv\Scripts\python.exe courses\p0-diagnostic\impl\diagnostic.py --answers "B,A,C,B,A, ..."
+.venv\Scripts\python.exe courses\required\01-basic-diagnostics\01-p0-diagnostic\impl\diagnostic.py --answers "B,A,C,B,A, ..."
 
 # 只看题目 / 只检查代码题
-.venv\Scripts\python.exe courses\p0-diagnostic\impl\diagnostic.py --show
-.venv\Scripts\python.exe courses\p0-diagnostic\impl\diagnostic.py --code
+.venv\Scripts\python.exe courses\required\01-basic-diagnostics\01-p0-diagnostic\impl\diagnostic.py --show
+.venv\Scripts\python.exe courses\required\01-basic-diagnostics\01-p0-diagnostic\impl\diagnostic.py --code
 ```
 
 脚本包含：
@@ -35,7 +35,7 @@ P0 不是"再上一遍数学课"，而是**门禁**：确认你在开始 Transfo
 
 选择题答错后脚本会打印解释；**先自己答，不要先看解释**。代码题必须自己写，不要 `import core.py`。
 
-### 代码手写题（写在 `courses/p0-diagnostic/impl/self_check.py`）
+### 代码手写题（写在 `courses/required/01-basic-diagnostics/01-p0-diagnostic/impl/self_check.py`）
 
 按下面的函数名和签名实现（可以看 `core.py` 找思路，但请独立写）：
 
@@ -85,7 +85,7 @@ def bootstrap_ci(sample, n_boot=1000, seed=0):
 1. 3Blue1Brown 线性代数 + 微积分系列：[线性代数](https://www.3blue1brown.com/topics/linear-algebra)、[微积分](https://www.3blue1brown.com/topics/calculus)
 2. Deep Learning Book 第 2 章（线性代数）和第 4 章（数值计算/梯度）的直觉部分：[deeplearningbook.org](https://www.deeplearningbook.org/)
 3. Karpathy `micrograd` 手推链式法则和反向传播：[github.com/karpathy/micrograd](https://github.com/karpathy/micrograd)
-4. 把 [P0 机制实验](../courses/p0-diagnostic/impl/README.md) 里的 `softmax_ce_grad`、`linear_forward_backward` 手写一遍，再用 `torch.autograd.gradcheck` 验证。
+4. 把 [P0 机制实验](../courses/required/01-basic-diagnostics/01-p0-diagnostic/impl/README.md) 里的 `softmax_ce_grad`、`linear_forward_backward` 手写一遍，再用 `torch.autograd.gradcheck` 验证。
 
 **过关标志：** 能在纸上 5 分钟内推完 softmax + 交叉熵梯度，并说清每一步形状。
 
@@ -104,8 +104,8 @@ def bootstrap_ci(sample, n_boot=1000, seed=0):
 
 1. PyTorch 官方教程 [Autograd](https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html) 和 [Optimization](https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html)
 2. Karpathy [nn-zero-to-hero](https://github.com/karpathy/nn-zero-to-hero)：第 2 集手写反向传播、第 3 集整训练循环、第 4 集 MLP
-3. [P0 机制实验](../courses/p0-diagnostic/impl/README.md) 的 `fit_logistic` / `evaluate_logistic`，刻意制造一次学习率过大导致 loss 震荡（参考结果里的 `lr_1000`）
-4. 读 [L3 优化器与学习率](../courses/llm-training-optimizers/README.md) 的优化器对照，但先不要求全懂
+3. [P0 机制实验](../courses/required/01-basic-diagnostics/01-p0-diagnostic/impl/README.md) 的 `fit_logistic` / `evaluate_logistic`，刻意制造一次学习率过大导致 loss 震荡（参考结果里的 `lr_1000`）
+4. 读 [第 05 课 · 优化器与学习率](../courses/required/02-llm-basics/05-llm-training-optimizers/README.md) 的优化器对照，但先不要求全懂
 
 **过关标志：** 不查资料写出训练循环，并能口头解释 `zero_grad/backward/step` 的顺序与 `eval()` 的必要性。
 
@@ -122,8 +122,8 @@ def bootstrap_ci(sample, n_boot=1000, seed=0):
 
 **补课顺序（约 2-3 天）：**
 
-1. [多模态评测](../courses/multimodal-evaluation/README.md) 的 `practice` 和评测指标部分
-2. [P0 机制实验](../courses/p0-diagnostic/impl/README.md) 的 `bootstrap_ci` / `bootstrap_coverage`
+1. [多模态评测](../courses/required/05-data-eval-align/21-multimodal-evaluation/README.md) 的 `practice` 和评测指标部分
+2. [P0 机制实验](../courses/required/01-basic-diagnostics/01-p0-diagnostic/impl/README.md) 的 `bootstrap_ci` / `bootstrap_coverage`
 3. 用 20 条样本手算 bootstrap：自己写几行 numpy 模拟，确认区间宽度随 `n` 增大而变窄
 4. 读 [benchmarks.md](benchmarks.md) 的评测基准列表，选一个看它的指标定义
 
@@ -145,8 +145,8 @@ def bootstrap_ci(sample, n_boot=1000, seed=0):
 **补课顺序（约 2-3 天）：**
 
 1. [RTX 5090 本地环境](rtx5090-setup.md) 的显存规划部分
-2. [L4 推理效率](../courses/llm-inference-efficiency/README.md) 的 KV cache / GQA / FlashAttention 部分
-3. [P0 机制实验](../courses/p0-diagnostic/impl/README.md) 的 `bf16_weight_gb` / `kv_cache_bytes`，自己手算 7B 在 4k 和 8k 的 KV cache（结果应约 2 GiB / 4 GiB）
+2. [第 06 课 · 推理效率](../courses/required/02-llm-basics/06-llm-inference-efficiency/README.md) 的 KV cache / GQA / FlashAttention 部分
+3. [P0 机制实验](../courses/required/01-basic-diagnostics/01-p0-diagnostic/impl/README.md) 的 `bf16_weight_gb` / `kv_cache_bytes`，自己手算 7B 在 4k 和 8k 的 KV cache（结果应约 2 GiB / 4 GiB）
 4. 0.5B-1B 小模型的真实 LoRA 微调可以放到后面的真实任务，不占 P0 时间
 
 **过关标志：** 给出模型配置就能估算参数、权重显存和 KV cache，并指出哪个量随 batch / seq 线性增长。
@@ -176,14 +176,14 @@ def bootstrap_ci(sample, n_boot=1000, seed=0):
 | 第 1 周后半 | 2.2 PyTorch 训练 → 手写 `train_logistic` | 完整训练循环；能解释 Adam/AdamW |
 | 第 2 周前半 | 2.3 评测与统计 → 手写 `bootstrap_ci` | 能算 CI、识别泄漏 |
 | 第 2 周后半 | 2.4 形状与显存 | 能手算参数、权重、KV cache；复跑诊断 |
-| 复测 | `--answers` 重跑，目标全部模块 ≥ 80% | 进入 [L1 LLM 组件](../courses/llm-foundations/README.md) 或 [01 Transformer](../courses/01-transformer/README.md) |
+| 复测 | `--answers` 重跑，目标全部模块 ≥ 80% | 进入 [第 03 课 · LLM 组件](../courses/required/02-llm-basics/03-llm-foundations/README.md) 或 [第 02 课 · Transformer](../courses/required/02-llm-basics/02-transformer/README.md) |
 
 每天 1.5-2 小时，2 周足够；如果某模块第一次 < 40%，说明是缺前置知识，不要硬背选择题答案。
 
 ## 4. 建议资源
 
-- [P0.1 基础诊断课程](../courses/p0-diagnostic/README.md)（主论文：The Matrix Calculus You Need For Deep Learning）
-- [P0 机制实验 README](../courses/p0-diagnostic/impl/README.md)
+- [第 01 课 · 基础诊断课程](../courses/required/01-basic-diagnostics/01-p0-diagnostic/README.md)（主论文：The Matrix Calculus You Need For Deep Learning）
+- [P0 机制实验 README](../courses/required/01-basic-diagnostics/01-p0-diagnostic/impl/README.md)
 - [3Blue1Brown：线性代数](https://www.3blue1brown.com/topics/linear-algebra) / [微积分](https://www.3blue1brown.com/topics/calculus)
 - [Deep Learning Book](https://www.deeplearningbook.org/)
 - [Karpathy：nn-zero-to-hero](https://github.com/karpathy/nn-zero-to-hero)、[micrograd](https://github.com/karpathy/micrograd)、[nanoGPT](https://github.com/karpathy/nanoGPT)
@@ -209,4 +209,4 @@ def bootstrap_ci(sample, n_boot=1000, seed=0):
    - bootstrap 置信区间在重采样什么，怎么读 95% 的含义？
    - attention 各步形状、7B BF16 权重显存、KV cache 公式是什么？
 3. 代码题 5 个函数独立写并通过脚本测试；
-4. 达到后直接进入 [L1 · LLM 组件](../courses/llm-foundations/README.md)；如果还不会 attention 的 mask 和位置编码，先补 [01 · Transformer](../courses/01-transformer/README.md)。
+4. 达到后直接进入 [第 03 课 · LLM 组件](../courses/required/02-llm-basics/03-llm-foundations/README.md)；如果还不会 attention 的 mask 和位置编码，先补 [第 02 课 · Transformer](../courses/required/02-llm-basics/02-transformer/README.md)。

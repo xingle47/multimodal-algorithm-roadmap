@@ -31,11 +31,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from course_catalog import COURSES  # noqa: E402
-from curriculum import course_code, prerequisites_text, tier_of  # noqa: E402
+from curriculum import course_code, course_rel, course_route, prerequisites_text, tier_of  # noqa: E402
 import fetch_assets  # noqa: E402
 
 NEW_COURSES = [course for course in COURSES if course.get("code")]
-COURSE_DIR = ROOT / "courses"
+
+
+def course_root(slug: str) -> Path:
+    return ROOT / course_route(slug)
 
 
 def symbols_from_core(core_path: Path) -> list[tuple[str, str]]:
@@ -57,7 +60,7 @@ def symbols_from_core(core_path: Path) -> list[tuple[str, str]]:
 
 def write_impl_readme(course: dict, force: bool = False) -> None:
     slug = course["slug"]
-    impl = COURSE_DIR / slug / "impl"
+    impl = course_root(slug) / "impl"
     target = impl / "README.md"
     if target.exists() and not force:
         return
@@ -102,7 +105,7 @@ def write_impl_readme(course: dict, force: bool = False) -> None:
         "见 [results.md](results.md)。运行命令：",
         "",
         "```bash",
-        f".venv\\Scripts\\python.exe courses\\{slug}\\impl\\run.py",
+        f".venv\\Scripts\\python.exe courses\\{course_rel(slug).replace('/', chr(92))}\\impl\\run.py",
         "```",
         "",
         "## 6. 与原论文/完整实现的差异（必须诚实）",
@@ -131,8 +134,8 @@ def write_impl_readme(course: dict, force: bool = False) -> None:
 
 
 def write_reference(slug: str) -> None:
-    core = COURSE_DIR / slug / "impl" / "core.py"
-    code_dir = COURSE_DIR / slug / "code"
+    core = course_root(slug) / "impl" / "core.py"
+    code_dir = course_root(slug) / "code"
     code_dir.mkdir(parents=True, exist_ok=True)
     if not core.exists():
         return
@@ -147,19 +150,19 @@ def write_reference(slug: str) -> None:
 
 
 def write_sources(slug: str) -> None:
-    code_dir = COURSE_DIR / slug / "code"
+    code_dir = course_root(slug) / "code"
     code_dir.mkdir(parents=True, exist_ok=True)
     fetch_assets.write_code_sources(slug)
 
 
 def run_lab(course: dict, timeout: int) -> tuple[str, str, float]:
     slug = course["slug"]
-    run_path = COURSE_DIR / slug / "impl" / "run.py"
-    results_path = COURSE_DIR / slug / "impl" / "results.md"
+    run_path = course_root(slug) / "impl" / "run.py"
+    results_path = course_root(slug) / "impl" / "results.md"
     if not run_path.exists():
         message = "run.py 尚未提供。"
         results_path.write_text(
-            f"# {course['topic']} · 运行结果\n\n- 命令：`courses/{slug}/impl/run.py`\n- 状态：**未运行**（run.py 缺失）\n\n"
+            f"# {course['topic']} · 运行结果\n\n- 命令：`courses/{course_rel(slug)}/impl/run.py`\n- 状态：**未运行**（run.py 缺失）\n\n"
             "补上 `impl/run.py` 后重新运行 `scripts/finalize_labs.py`。\n",
             encoding="utf-8",
         )
@@ -194,7 +197,7 @@ def run_lab(course: dict, timeout: int) -> tuple[str, str, float]:
             [
                 f"# {course['topic']} · 机制实验结果",
                 "",
-                f"- 命令：`.venv\\Scripts\\python.exe courses\\{slug}\\impl\\run.py`",
+                f"- 命令：`.venv\\Scripts\\python.exe courses\\{course_rel(slug).replace('/', chr(92))}\\impl\\run.py`",
                 f"- 状态：**{status}**",
                 f"- 实际墙钟时间：{elapsed:.2f}s",
                 "- PDF/官方大权重：未下载；本实验使用本地小数据或合成数据。",
@@ -258,7 +261,9 @@ def main() -> int:
         ]
         for course in courses:
             slug = course["slug"]
-            report.append(f"| [`{slug}`](../courses/{slug}/README.md) | {statuses.get(slug, '未运行')} | {timings.get(slug, 0.0):.2f} |")
+            report.append(
+                f"| [`{slug}`](../{course_route(slug)}/README.md) | {statuses.get(slug, '未运行')} | {timings.get(slug, 0.0):.2f} |"
+            )
         report += [
             "",
             "未运行/失败的课程：",

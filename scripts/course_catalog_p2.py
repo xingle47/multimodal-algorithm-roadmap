@@ -11,7 +11,8 @@
 
 P2_COURSES = [
     {
-        "slug": "27-flamingo",
+        "slug": "flamingo",
+        "group": "required/03-vision-multimodal",
         "topic": "Flamingo",
         "title": "Flamingo: a Visual Language Model for Few-Shot Learning",
         "authors": "Jean-Baptiste Alayrac, Jeff Donahue, Pauline Luc 等（Google DeepMind）",
@@ -37,7 +38,8 @@ P2_COURSES = [
         "note": "Google DeepMind 没有公开 Flamingo 官方权重和训练代码；本课程以 OpenFlamingo 这一 PyTorch 复刻为主，并保留 lucidrains 的轻量教学实现。",
     },
     {
-        "slug": "28-siglip",
+        "slug": "siglip",
+        "group": "required/03-vision-multimodal",
         "topic": "SigLIP",
         "title": "Sigmoid Loss for Language Image Pre-Training",
         "authors": "Xiaohua Zhai, Basil Mustafa, Alexander Kolesnikov, Lucas Beyer",
@@ -66,7 +68,8 @@ P2_COURSES = [
         "note": "论文官方实现位于 JAX/Flax 的 big_vision；本课程本地代码使用高 star 的 PyTorch OpenCLIP 实现，便于和前面的 CLIP 直接对比。",
     },
     {
-        "slug": "29-imagebind",
+        "slug": "imagebind",
+        "group": "case-library/03-methods",
         "topic": "ImageBind",
         "title": "ImageBind: One Embedding Space To Bind Them All",
         "authors": "Rohit Girdhar, Alaaeldin El-Nouby, Zhuang Liu, Mannat Singh, Kalyan Vasudev Alwala, Armand Joulin, Ishan Misra",
@@ -95,7 +98,8 @@ P2_COURSES = [
         "note": "ImageBind 的代码和权重使用非商业研究许可（CC BY-NC 4.0 系列）；本仓库只做学习复现，不用于商业分发。",
     },
     {
-        "slug": "30-instructblip",
+        "slug": "instructblip",
+        "group": "case-library/03-methods",
         "topic": "InstructBLIP",
         "title": "InstructBLIP: Towards General-purpose Vision-Language Models with Instruction Tuning",
         "authors": "Wenliang Dai, Junnan Li, Dongxu Li, Anthony Meng Huat Tiong, Junqi Zhao, Weisheng Wang, Boyang Li, Pascale Fung, Steven Hoi",
@@ -124,7 +128,8 @@ P2_COURSES = [
         "note": "InstructBLIP 的完整权重较大；4090/5090 单卡上务必用 QLoRA/量化推理，本课首先跑通结构和单 batch 前向。",
     },
     {
-        "slug": "31-prismatic-vlms",
+        "slug": "prismatic-vlms",
+        "group": "required/04-vlm-training",
         "topic": "Prismatic VLMs",
         "title": "Prismatic VLMs: Investigating the Design Space of Visually-Conditioned Language Models",
         "authors": "Siddharth Karamcheti, Suraj Nair, Ashwin Balakrishna, Percy Liang, Thomas Kollar, Dorsa Sadigh",
@@ -152,7 +157,8 @@ P2_COURSES = [
         "note": "这篇是设计空间研究，核心是“实验方法”。本地实现重点是可控配置和可复现消融，不是复刻全部训练规模。",
     },
     {
-        "slug": "32-what-matters-vlm",
+        "slug": "what-matters-vlm",
+        "group": "required/04-vlm-training",
         "topic": "What Matters When Building VLMs",
         "title": "What matters when building vision-language models?",
         "authors": "Hugo Laurençon, Léo Tronchon, Matthieu Cord, Victor Sanh",
@@ -181,7 +187,8 @@ P2_COURSES = [
         "note": "这篇论文没有独立 GitHub 仓库，官方实现和权重通过 Hugging Face Transformers / Idefics2 发布。",
     },
     {
-        "slug": "33-cambrian-1",
+        "slug": "cambrian-1",
+        "group": "case-library/03-methods",
         "topic": "Cambrian-1",
         "title": "Cambrian-1: A Fully Open, Vision-Centric Exploration of Multimodal LLMs",
         "authors": "Shengbang Tong, Ellis Brown, Penghao Wu, Sanghyun Woo, Manoj Middepogu, Sai Charitha Akula, Jihan Yang, Shusheng Yang, Adithya Iyer, Xichen Pan, Austin Wang, Rob Fergus, Yann LeCun, Saining Xie",
@@ -210,7 +217,8 @@ P2_COURSES = [
         "note": "Cambrian-1 的 3B 权重约 15GB、8B 约 31GB；本课程优先跑通 SVA 结构和轻量实验，权重按需再吃。",
     },
     {
-        "slug": "34-llava-onevision",
+        "slug": "llava-onevision",
+        "group": "required/04-vlm-training",
         "topic": "LLaVA-OneVision",
         "title": "LLaVA-OneVision: Easy Visual Task Transfer",
         "authors": "Bo Li, Yuanhan Zhang, Dong Guo, Renrui Zhang, Feng Li, Hao Zhang, Kaichen Zhang, Yanwei Li, Ziwei Liu, Chunyuan Li",
@@ -240,7 +248,8 @@ P2_COURSES = [
         "note": "LLaVA-OneVision 的训练管线在 LLaVA-NeXT 仓库中已标记为 legacy；新训练管线可继续关注 LMMs-Engine。",
     },
     {
-        "slug": "35-molmo",
+        "slug": "molmo",
+        "group": "case-library/03-methods",
         "topic": "Molmo & PixMo",
         "title": "Molmo and PixMo: Open Weights and Open Data for State-of-the-Art Vision-Language Models",
         "authors": "Matt Deitke 等（Ai2 / Allen Institute for AI）",
@@ -269,7 +278,8 @@ P2_COURSES = [
         "note": "Molmo 的 7B 权重约 30GB；本课先实现 pointing head 的原理验证，权重下载按显存/磁盘预算决定。",
     },
     {
-        "slug": "36-florence-2",
+        "slug": "florence-2",
+        "group": "electives/01-generation",
         "topic": "Florence-2",
         "title": "Florence-2: Advancing a Unified Representation for a Variety of Vision Tasks",
         "authors": "Bin Xiao, Haiping Wu, Weijian Xu, Xiyang Dai, Houdong Hu, Yumao Lu, Michael Zeng, Ce Liu, Lu Yuan",
@@ -298,7 +308,8 @@ P2_COURSES = [
         "note": "Microsoft 没有单独维护的 Florence-2 PyTorch 训练仓库；官方权重和 PyTorch 推理实现由 Hugging Face Transformers 提供。",
     },
     {
-        "slug": "37-show-o",
+        "slug": "show-o",
+        "group": "electives/01-generation",
         "topic": "Show-o",
         "title": "Show-o: One Single Transformer to Unify Multimodal Understanding and Generation",
         "authors": "Jinheng Xie, Weijia Mao, Zechen Bai, David Junhao Zhang, Weihao Wang, Kevin Qinghong Lin, Yuchao Gu, Zhijie Chen, Zhenheng Yang, Mike Zheng Shou",
@@ -326,7 +337,8 @@ P2_COURSES = [
         "note": "Show-o 仓库同时包含 Show-o2 等后续版本；本地代码应记录克隆 commit 和示例版本，避免不同代际混淆。",
     },
     {
-        "slug": "38-janus",
+        "slug": "janus",
+        "group": "electives/01-generation",
         "topic": "Janus",
         "title": "Janus: Decoupling Visual Encoding for Unified Multimodal Understanding and Generation",
         "authors": "Chengyue Wu, Xiaokang Chen, Zhiyu Wu, Yiyang Ma, Xingchao Liu, Zizheng Pan, Wen Liu, Zhenda Xie, Xingkai Yu, Chong Ruan, Ping Luo",
@@ -354,7 +366,8 @@ P2_COURSES = [
         "practice": "实现解耦视觉编码器：同一张 CIFAR-10 图像分别经过 understanding encoder 和 generation encoder，把两路 token 拼进共享 Transformer，验证两路梯度和输出 shape。",
     },
     {
-        "slug": "39-qwen2.5-omni",
+        "slug": "qwen2.5-omni",
+        "group": "electives/02-audio",
         "topic": "Qwen2.5-Omni",
         "title": "Qwen2.5-Omni Technical Report",
         "authors": "Jin Xu, Zhifang Guo, Jinzheng He, Hangrui Hu, Ting He, Shuai Bai 等（Qwen Team）",
@@ -383,7 +396,8 @@ P2_COURSES = [
         "note": "本课重点是多模态时间位置编码和 Thinker/Talker 数据流；本地完整权重按显存预算选择，默认不下载 7B。",
     },
     {
-        "slug": "40-colpali",
+        "slug": "colpali",
+        "group": "electives/04-retrieval-doc",
         "topic": "ColPali",
         "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
         "authors": "Manuel Faysse, Hugues Sibille, Tony Wu, Bilel Omrani, Gautier Viaud, Céline Hudelot, Pierre Colombo",
@@ -410,7 +424,8 @@ P2_COURSES = [
         "practice": "实现 MaxSim late interaction loss：query 的每个 token 取与文档 patch 的最大相似度再求和，在小规模合成/开源文档页上验证检索排序。",
     },
     {
-        "slug": "41-video-llava",
+        "slug": "video-llava",
+        "group": "electives/03-video",
         "topic": "Video-LLaVA",
         "title": "Video-LLaVA: Learning United Visual Representation by Alignment Before Projection",
         "authors": "Bin Lin, Yang Ye, Bin Zhu, Jiaxi Cui, Munan Ning, Peng Jin, Li Yuan",
