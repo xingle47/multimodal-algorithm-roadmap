@@ -1,14 +1,15 @@
 r"""Validate the multimodal course repository.
 
 Checks:
-- 41 numbered course directories exist and contain required docs/code.
-- Every course has a vendored PyTorch reference source under code/.
-- Every local Markdown link in the repository resolves.
-- Every line of `impl/core.py` and `impl/run.py` has a Chinese-style line comment.
-- Reports local PDF availability (PDFs are deliberately gitignored).
+- 课程目录与 course_catalog*.py/curriculum.py 完全一致；
+- 每门课存在 README、impl、paper、code 等必需文件；
+- 本地 Markdown 链接可解析；
+- impl/core.py 和 impl/run.py 的代码行带有中文行注释；
+- 报告论文 PDF、PyTorch 参考代码的本地覆盖情况。
 
+PDF 与权重按设计不进入 Git，因此缺失只报告、不判失败。
 Run:
-    .venv\Scripts\python.exe scripts\check_repo.py
+    .venv\Scripts\python.exe scripts/check_repo.py
 """
 
 from __future__ import annotations
@@ -19,10 +20,12 @@ import sys
 import tokenize
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from curriculum import ORDERED_COURSES  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
-COURSES = sorted(
-    p for p in (ROOT / "courses").iterdir() if p.is_dir() and re.match(r"^\d{2}-", p.name)
-)
+COURSES = [ROOT / "courses" / course["slug"] for course in ORDERED_COURSES]
 REQUIRED = [
     "README.md",
     "notes.md",
@@ -94,8 +97,18 @@ def link_errors() -> list[tuple[str, str]]:
 
 def main() -> int:
     errors: list[str] = []
-    if len(COURSES) != 41:
-        errors.append(f"expected 41 course directories, found {len(COURSES)}")
+    found = sorted(
+        p.name
+        for p in (ROOT / "courses").iterdir()
+        if p.is_dir() and not p.name.startswith("__")
+    )
+    expected = sorted(course["slug"] for course in ORDERED_COURSES)
+    missing_dirs = sorted(set(expected) - set(found))
+    extra_dirs = sorted(set(found) - set(expected))
+    if missing_dirs:
+        errors.append(f"缺少课程目录：{missing_dirs}")
+    if extra_dirs:
+        errors.append(f"存在未登记的课程目录：{extra_dirs}")
 
     missing_pdfs: list[str] = []
     torch_missing: list[str] = []
@@ -130,7 +143,7 @@ def main() -> int:
         errors.append(f"broken local link in {source}: {target}")
 
     print(f"courses checked: {len(COURSES)}")
-    print(f"pdfs present: {41 - len(missing_pdfs)}/41; missing: {missing_pdfs}")
+    print(f"pdfs present: {len(COURSES) - len(missing_pdfs)}/{len(COURSES)}; missing: {missing_pdfs}")
     print(
         f"courses with PyTorch reference code: {len(COURSES) - len(torch_missing)}/{len(COURSES)}; "
         f"missing: {torch_missing}"
@@ -139,7 +152,7 @@ def main() -> int:
     print(f"broken local links: {len(broken_links)}")
     if errors:
         print(f"FAILED: {len(errors)} issues")
-        for err in errors[:40]:
+        for err in errors[:60]:
             print(" -", err)
         return 1
     print("OK: required files, links, line comments and PyTorch reference-code coverage all pass")

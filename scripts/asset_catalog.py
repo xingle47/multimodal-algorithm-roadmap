@@ -405,4 +405,177 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "",
     },
+    # 新增的基础与方向课程的资源映射。
+    # 当前环境若无法访问 GitHub，先用各课 code/reference.py 的离线参考实现；
+    # 网络恢复后运行 fetch_assets.py 会将这些上游仓库拉入 code/。
+    "p0-diagnostic": {
+        "code": [
+            code(
+                "karpathy/micrograd",
+                kind="community_pytorch",
+                note="纯 Python 的反向传播教学实现；本课主要用它理解 autograd，不是 PyTorch 项目。",
+            ),
+            code("karpathy/nanoGPT", kind="community_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "P0 不使用预训练权重；诊断和训练循环在本地小数据上完成。",
+    },
+    "llm-foundations": {
+        "code": [code("karpathy/nanoGPT", kind="community_pytorch")],
+        "weights": [],
+        "weights_note": "基础机制实验不加载大模型；真实任务可用任意小型 Llama/Qwen 权重。",
+    },
+    "llm-position-encoding": {
+        "code": [code("lucidrains/rotary-embedding-torch", kind="community_pytorch")],
+        "weights": [],
+        "weights_note": "位置编码实验从零训练小模型；真实任务可使用公开 Llama/Qwen 权重。",
+    },
+    "llm-training-optimizers": {
+        "code": [
+            code("likyoo/pytorch_optimizer", kind="community_pytorch"),
+            code("karpathy/nanoGPT", kind="community_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "优化器和显存实验不依赖预训练权重。",
+    },
+    "llm-inference-efficiency": {
+        "code": [code("Dao-AILab/flash-attention", kind="official_pytorch")],
+        "weights": [],
+        "weights_note": "KV cache/GQA 实验从零训练小模型；真实任务用小型 VLM 权重。",
+    },
+    "self-supervised-vision": {
+        "code": [
+            code("sthalles/SimCLR", kind="community_pytorch"),
+            code("facebookresearch/mae", kind="official_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "机制实验从零训练小 CNN/ViT；真实任务可加载公开 MAE/DINO 权重。",
+    },
+    "multimodal-fusion": {
+        "code": [code("lucidrains/perceiver-pytorch", kind="community_pytorch")],
+        "weights": [],
+        "weights_note": "融合结构实验不依赖权重；真实任务用 OpenFlamingo/BLIP-2 的小型权重。",
+    },
+    "multimodal-data": {
+        "code": [
+            code("mlfoundations/datacomp", kind="official_pytorch"),
+            code("mlfoundations/open_clip", kind="community_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "数据过滤实验使用小数据；OpenCLIP/CLIP 评分模型按需下载。",
+    },
+    "multimodal-evaluation": {
+        "code": [
+            code("open-compass/VLMEvalKit", kind="community_pytorch"),
+            code("open-compass/opencompass", kind="community_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "评测工具本身不绑定权重；真实任务使用任意本地 VLM。",
+    },
+    "multimodal-alignment": {
+        "code": [code("huggingface/trl", kind="community_pytorch")],
+        "weights": [],
+        "weights_note": "机制实验使用小模型和合成分偏好对；真实任务用 0.5B-3B VLM。",
+    },
+    "multimodal-retrieval": {
+        "code": [
+            code("facebookresearch/DPR", kind="official_pytorch"),
+            code("stanford-futuredata/ColBERT", kind="official_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "检索实验可先用合成/小图像集；DPR/ColBERT 权重按需下载。",
+    },
+    "ocr-document-understanding": {
+        "code": [code("clovaai/donut", kind="official_pytorch")],
+        "weights": [
+            weight("naver-clova-ix/donut-base", download=False, size_gb=0.78, note="真实文档实验按需下载")
+        ],
+        "weights_note": "机制实验使用本地合成文字图像；不下载 Donut 也能完成。",
+    },
+    "multimodal-reasoning": {
+        "code": [code("penghao-wu/vstar", kind="official_pytorch")],
+        "weights": [],
+        "weights_note": "机制实验使用合成视觉推理任务；V* 权重较大，按需下载。",
+    },
+    "diffusion-models": {
+        "code": [code("lucidrains/denoising-diffusion-pytorch", kind="community_pytorch")],
+        "weights": [],
+        "weights_note": "DDPM/DDIM 实验在 2D toy 数据上从零训练。",
+    },
+    "vq-autoregressive-generation": {
+        "code": [
+            code("lucidrains/vector-quantize-pytorch", kind="community_pytorch"),
+            code("CompVis/taming-transformers", kind="official_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "VQ-VAE 实验在本地小图像上从零训练。",
+    },
+    "flow-matching-dit": {
+        "code": [
+            code("facebookresearch/flow_matching", kind="official_pytorch"),
+            code("facebookresearch/DiT", kind="official_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "Flow Matching toy 实验从零训练；DiT 真实权重按需下载。",
+    },
+    "speech-recognition": {
+        "code": [
+            code("openai/whisper", kind="official_pytorch"),
+            code(
+                "facebookresearch/fairseq",
+                kind="official_pytorch",
+                sparse=["examples/wav2vec"],
+                note="wav2vec 2.0 官方代码位于 fairseq 的 examples/wav2vec。",
+            ),
+        ],
+        "weights": [
+            weight("openai/whisper-small", download=False, size_gb=0.97, note="Whisper small 真实转写实验")
+        ],
+        "weights_note": "机制实验只用合成音频；Whisper 权重按需下载。",
+    },
+    "audio-language-models": {
+        "code": [
+            code("QwenLM/Qwen2-Audio", kind="official_pytorch"),
+            code("microsoft/msclap", kind="official_pytorch"),
+        ],
+        "weights": [
+            weight("Qwen/Qwen2-Audio-7B-Instruct", download=False, size_gb=16.0, note="7B，显存不足时用量化或仅读代码")
+        ],
+        "weights_note": "机制实验从合成音频训练小模型；音频 LLM 权重较大，按需下载。",
+    },
+    "video-temporal-modeling": {
+        "code": [code("MCG-NJU/VideoMAE", kind="official_pytorch")],
+        "weights": [],
+        "weights_note": "时序机制实验在合成运动视频上从零训练；VideoMAE 权重按需下载。",
+    },
+    "long-video-understanding": {
+        "code": [
+            code("NVlabs/LongVILA", kind="official_pytorch"),
+            code("EvolvingLMMs-Lab/LongVA", kind="official_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "token 压缩实验使用合成长视频；长视频 VLM 权重较大，按需下载。",
+    },
+    "3d-vision": {
+        "code": [
+            code("yenchenlin/nerf-pytorch", kind="community_pytorch"),
+            code("graphdeco-inria/gaussian-splatting", kind="official_pytorch"),
+        ],
+        "weights": [],
+        "weights_note": "NeRF 核心实验在解析/小场景上从零训练。",
+    },
+    "embodied-vla": {
+        "code": [code("openvla/openvla", kind="official_pytorch")],
+        "weights": [
+            weight("openvla/openvla-7b", download=False, size_gb=15.0, note="7B，LoRA/离线评估按需下载")
+        ],
+        "weights_note": "机制实验使用合成动作轨迹；OpenVLA 权重按需下载。",
+    },
+    "gui-agent": {
+        "code": [code("OS-Copilot/OS-Atlas", kind="official_pytorch")],
+        "weights": [
+            weight("OS-Copilot/OS-Atlas-Base-4B", download=False, size_gb=9.0, note="4B，真实 grounding 按需下载")
+        ],
+        "weights_note": "机制实验使用合成 UI 截图；真实截图实验按需下载 OS-Atlas 权重。",
+    },
 }

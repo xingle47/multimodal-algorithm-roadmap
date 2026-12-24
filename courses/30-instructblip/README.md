@@ -1,17 +1,23 @@
 # 30 · InstructBLIP
 
-> P2 · 架构与对齐　｜　原始论文：**InstructBLIP: Towards General-purpose Vision-Language Models with Instruction Tuning**
+> C · 模型家族与专题案例库　｜　案例库　｜　主论文：**InstructBLIP: Towards General-purpose Vision-Language Models with Instruction Tuning**
 
 > **提示**：InstructBLIP 的完整权重较大；4090/5090 单卡上务必用 QLoRA/量化推理，本课首先跑通结构和单 batch 前向。
+
+## 先修
+
+无
+
+主线未完成时，先补完 `M1-M3` 对应基础；本课用于方向深入，不要求与主线同时进行。
 
 ## 学习入口
 
 - [原理与数据流（先读）](impl/README.md)
-- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
-- [可复跑实验](impl/run.py)
-- [真实运行结果](impl/results.md)
-- [本地官方/参考 PyTorch 源码](code)
-- [源码来源、commit 与许可](code/SOURCES.md)
+- [PyTorch 机制实现（逐行注释）](impl/core.py)
+- [可复跑机制实验](impl/run.py)
+- [机制实验运行结果](impl/results.md)
+- [本地参考代码](code)
+- [参考代码来源与许可](code/SOURCES.md)
 - [论文原文与阅读提示](paper/README.md)
 
 ## 为什么读它
@@ -45,17 +51,18 @@ InstructBLIP 把 BLIP-2 的 Q-Former 改成 instruction-aware：文本指令不�
 4. Q-Former 的 query 数与视觉 token 数如何权衡？
 5. InstructBLIP 的训练数据和评测方式有什么特点？
 
-## RTX 5090 实践任务
+## 机制实验（本地可跑）
 
 实现 instruction-aware Q-Former：同一个图像配不同文本指令时，用指令嵌入调制可学习 query，检查不同指令产生的 query 表示确实不同。
 
 ## 完成标准
 
-- [ ] 能合上论文讲清：问题、核心方法、关键实验、局限性
-- [ ] 至少跑通一个官方/学习仓库示例，保存环境、命令和日志
-- [ ] 完成上面的 5090 实践任务，记录质量、显存、延迟（如适用）
-- [ ] 在 [notes.md](notes.md) 写下结论和 1 个仍未解决的问题
+- [ ] 能合上论文讲清问题、核心方法、关键实验和局限，并在 notes.md 写出 5 句总结
+- [ ] 完成本课机制实现或诊断，留下可复跑的命令、测试或日志
+- [ ] 完成机制实验，至少做一个消融/对照，并保存一个失败样例
+- [ ] 做一次真实任务（若本课提供），报告指标、显存、延迟或吞吐
+- [ ] 在 notes.md 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
 
 ## 导航
 
-[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：ImageBind](../29-imagebind/README.md) · [下一站：Prismatic VLMs →](../31-prismatic-vlms/README.md)
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：ImageBind](../29-imagebind/README.md) · [下一站：Cambrian-1 →](../33-cambrian-1/README.md)

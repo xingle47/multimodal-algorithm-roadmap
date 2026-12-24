@@ -1,17 +1,21 @@
 # 27 · Flamingo
 
-> P2 · 架构与对齐　｜　原始论文：**Flamingo: a Visual Language Model for Few-Shot Learning**
+> M1 · 视觉与跨模态基础　｜　必修　｜　主论文：**Flamingo: a Visual Language Model for Few-Shot Learning**
 
 > **提示**：Google DeepMind 没有公开 Flamingo 官方权重和训练代码；本课程以 OpenFlamingo 这一 PyTorch 复刻为主，并保留 lucidrains 的轻量教学实现。
+
+## 先修
+
+无
 
 ## 学习入口
 
 - [原理与数据流（先读）](impl/README.md)
-- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
-- [可复跑实验](impl/run.py)
-- [真实运行结果](impl/results.md)
-- [本地官方/参考 PyTorch 源码](code)
-- [源码来源、commit 与许可](code/SOURCES.md)
+- [PyTorch 机制实现（逐行注释）](impl/core.py)
+- [可复跑机制实验](impl/run.py)
+- [机制实验运行结果](impl/results.md)
+- [本地参考代码](code)
+- [参考代码来源与许可](code/SOURCES.md)
 - [论文原文与阅读提示](paper/README.md)
 
 ## 为什么读它
@@ -28,7 +32,7 @@ Flamingo 是 few-shot VLM 的里程碑：视觉编码器 + Perceiver Resampler +
 
 ## 官方资源
 
-- 这个主题没有独立的官方代码仓库；以原始论文、官方模型仓库和下面的课程资料为主。
+- 这个主题没有独立官方代码仓库；以原始论文、官方模型仓库和下面的课程资料为主。
 
 ## 学习仓库与补充资料
 
@@ -44,17 +48,18 @@ Flamingo 是 few-shot VLM 的里程碑：视觉编码器 + Perceiver Resampler +
 4. 交错图文序列如何实现多图/视频输入？
 5. Flamingo 与 LLaVA 的连接方式有什么本质差别？
 
-## RTX 5090 实践任务
+## 机制实验（本地可跑）
 
 实现一个最小 Perceiver Resampler 和 gated cross-attention：视觉特征长度从 16 压到 4，门控从 0 初始化，用一个 CIFAR-10 小 batch 检查输出 shape 和梯度。
 
 ## 完成标准
 
-- [ ] 能合上论文讲清：问题、核心方法、关键实验、局限性
-- [ ] 至少跑通一个官方/学习仓库示例，保存环境、命令和日志
-- [ ] 完成上面的 5090 实践任务，记录质量、显存、延迟（如适用）
-- [ ] 在 [notes.md](notes.md) 写下结论和 1 个仍未解决的问题
+- [ ] 能合上论文讲清问题、核心方法、关键实验和局限，并在 notes.md 写出 5 句总结
+- [ ] 完成本课机制实现或诊断，留下可复跑的命令、测试或日志
+- [ ] 完成机制实验，至少做一个消融/对照，并保存一个失败样例
+- [ ] 做一次真实任务（若本课提供），报告指标、显存、延迟或吞吐
+- [ ] 在 notes.md 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
 
 ## 导航
 
-[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：Kimi-VL](../26-kimi-vl/README.md) · [下一站：SigLIP →](../28-siglip/README.md)
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：BLIP-2](../07-blip-2/README.md) · [下一站：LLaVA →](../08-llava/README.md)

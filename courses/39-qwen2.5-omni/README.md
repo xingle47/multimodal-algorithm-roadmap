@@ -1,17 +1,23 @@
 # 39 · Qwen2.5-Omni
 
-> P2 · 统一与全模态　｜　原始论文：**Qwen2.5-Omni Technical Report**
+> A · 音频与语音（选修）　｜　选修　｜　主论文：**Qwen2.5-Omni Technical Report**
 
 > **提示**：本课重点是多模态时间位置编码和 Thinker/Talker 数据流；本地完整权重按显存预算选择，默认不下载 7B。
+
+## 先修
+
+无
+
+主线未完成时，先补完 `M1-M3` 对应基础；本课用于方向深入，不要求与主线同时进行。
 
 ## 学习入口
 
 - [原理与数据流（先读）](impl/README.md)
-- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
-- [可复跑实验](impl/run.py)
-- [真实运行结果](impl/results.md)
-- [本地官方/参考 PyTorch 源码](code)
-- [源码来源、commit 与许可](code/SOURCES.md)
+- [PyTorch 机制实现（逐行注释）](impl/core.py)
+- [可复跑机制实验](impl/run.py)
+- [机制实验运行结果](impl/results.md)
+- [本地参考代码](code)
+- [参考代码来源与许可](code/SOURCES.md)
 - [论文原文与阅读提示](paper/README.md)
 
 ## 为什么读它
@@ -45,17 +51,18 @@ Qwen2.5-Omni 处理文本、图像、音频和视频，并能流式输出文本�
 4. 音频编码器和视觉编码器的特征如何对齐到文本空间？
 5. Omni 模型在训练数据和推理调度上比纯 VLM 多了什么？
 
-## RTX 5090 实践任务
+## 机制实验（本地可跑）
 
 实现 TMRoPE 的最小位置编码：给文本、音频帧和视频帧分别生成时间索引，拼接后检查位置编码随时间的单调性与对齐关系。
 
 ## 完成标准
 
-- [ ] 能合上论文讲清：问题、核心方法、关键实验、局限性
-- [ ] 至少跑通一个官方/学习仓库示例，保存环境、命令和日志
-- [ ] 完成上面的 5090 实践任务，记录质量、显存、延迟（如适用）
-- [ ] 在 [notes.md](notes.md) 写下结论和 1 个仍未解决的问题
+- [ ] 能合上论文讲清问题、核心方法、关键实验和局限，并在 notes.md 写出 5 句总结
+- [ ] 完成本课机制实现或诊断，留下可复跑的命令、测试或日志
+- [ ] 完成机制实验，至少做一个消融/对照，并保存一个失败样例
+- [ ] 做一次真实任务（若本课提供），报告指标、显存、延迟或吞吐
+- [ ] 在 notes.md 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
 
 ## 导航
 
-[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：Janus](../38-janus/README.md) · [下一站：ColPali →](../40-colpali/README.md)
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：音频-语言模型：CLAP、AudioCLIP、Qwen-Audio 与语音 tokenizer](../audio-language-models/README.md) · [下一站：视频时序建模：Tubelet、时空 Attention、VideoMAE →](../video-temporal-modeling/README.md)

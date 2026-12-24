@@ -1,15 +1,19 @@
 # 06 · BLIP
 
-> P1 · 跨模态基础　｜　原始论文：**BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation**
+> M1 · 视觉与跨模态基础　｜　必修　｜　主论文：**BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation**
+
+## 先修
+
+无
 
 ## 学习入口
 
 - [原理与数据流（先读）](impl/README.md)
-- [最小 PyTorch 核心实现（逐行注释）](impl/core.py)
-- [可复跑实验](impl/run.py)
-- [真实运行结果](impl/results.md)
-- [本地官方/参考 PyTorch 源码](code)
-- [源码来源、commit 与许可](code/SOURCES.md)
+- [PyTorch 机制实现（逐行注释）](impl/core.py)
+- [可复跑机制实验](impl/run.py)
+- [机制实验运行结果](impl/results.md)
+- [本地参考代码](code)
+- [参考代码来源与许可](code/SOURCES.md)
 - [论文原文与阅读提示](paper/README.md)
 
 ## 为什么读它
@@ -44,17 +48,18 @@ BLIP 用统一框架同时做理解与生成，并通过 CapFilt 自举数据。
 4. BLIP 与 CLIP 的目标函数和模型结构差异是什么？
 5. 为什么数据清洗对多模态预训练重要？
 
-## RTX 5090 实践任务
+## 机制实验（本地可跑）
 
 加载 BLIP 做 image captioning 和 VQA；拿 20-50 张图观察 caption 质量。再手工走一遍 CapFilt 思路：先生成候选 caption，再按图像-文本一致性筛掉明显错误的描述。
 
 ## 完成标准
 
-- [ ] 能合上论文讲清：问题、核心方法、关键实验、局限性
-- [ ] 至少跑通一个官方/学习仓库示例，保存环境、命令和日志
-- [ ] 完成上面的 5090 实践任务，记录质量、显存、延迟（如适用）
-- [ ] 在 [notes.md](notes.md) 写下结论和 1 个仍未解决的问题
+- [ ] 能合上论文讲清问题、核心方法、关键实验和局限，并在 notes.md 写出 5 句总结
+- [ ] 完成本课机制实现或诊断，留下可复跑的命令、测试或日志
+- [ ] 完成机制实验，至少做一个消融/对照，并保存一个失败样例
+- [ ] 做一次真实任务（若本课提供），报告指标、显存、延迟或吞吐
+- [ ] 在 notes.md 写下 1 个仍未解决的问题和 1 个可迁移到项目的点
 
 ## 导航
 
-[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：CLIP](../05-clip/README.md) · [下一站：BLIP-2 →](../07-blip-2/README.md)
+[返回课程总览](../README.md) · [学习进度](../../PROGRESS.md) · [本课笔记](notes.md) · [← 上一站：多模态融合：Cross-Attention、Co-Attention 与 Latent Bottleneck](../multimodal-fusion/README.md) · [下一站：BLIP-2 →](../07-blip-2/README.md)

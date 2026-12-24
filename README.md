@@ -1,120 +1,122 @@
-# 多模态算法学习路线（VLM）
+# 多模态算法学习路线（VLM + 全模态选修）
 
-面向多模态 / 视觉语言算法岗的学习仓库。前置 P0 已跳过，直接从 P1 开始。
+面向多模态 / 视觉语言算法岗的学习仓库。**先补基础，再走 VLM 主线，最后按方向扩展生成、音频、视频、3D、具身和 GUI Agent。**
 
-> 适合有后端工程经验、数学和机器学习基础需要边做边补的人。目标不是“看完所有论文”，而是能读论文、跑模型、做评测、做微调，并把它部署成能讲清楚的项目。
+> 适合有后端工程经验、数学和机器学习基础需要边做边补的人。目标不是背完 64 个课题，而是能读论文、做对照实验、评测模型、解释失败，并把它整理成能讲清楚的项目。
 
-本机硬件：**RTX 5090 32GB**。所有实践任务按单卡显存设计。
+本机硬件：**RTX 5090 32GB**。所有实践按单卡显存设计，机制实验可在 CPU/GPU 运行，真实任务再按权重预算选择。
+
+## 先看这里
+
+- 共 **64** 个主题：**22 门必修**、**19 门选修**、**23 门案例库**。
+- **必修**是 `P0.1 → L → M1 → M2 → M3`；不要跳级刷模型版本。
+- **选修**是 `G/A/V/R/E/T`；完成主线后先选 1-2 个方向，不要一次铺开所有模态。
+- **案例库**是模型家族与扩展论文，按需阅读，不进入进度，不要求逐篇精读。
+- 第一阶段先做 [P0.1 基础诊断](courses/p0-diagnostic/README.md)；没有通过诊断就先补基础，不必急着读论文。
 
 ## 快速开始
 
-1. 按 [RTX 5090 本地环境](docs/rtx5090-setup.md) 配好 WSL2 / PyTorch / 推理环境；本仓库的 `.venv` 已建立，创建方式见文档。
-2. 运行 `.venv\Scripts\python scripts\prepare_datasets.py` 准备 Tiny Shakespeare 和 CIFAR-10 子集。
-3. 打开 [课程总览](courses/README.md)，先走主线；每课的简易实现从 `impl/README.md` 开始。
-4. 每课按 README 的“读完要能回答”和“RTX 5090 实践任务”执行，笔记写进该课的 `notes.md`。
-5. 在 [学习进度](PROGRESS.md) 记录完成情况。
+1. 按 [RTX 5090 本地环境](docs/rtx5090-setup.md) 配置 WSL2 / PyTorch / 推理环境。
+2. 跑 `python scripts/prepare_datasets.py`，准备 Tiny Shakespeare、CIFAR-10 子集等本地小数据。
+3. 打开 [课程总览](courses/README.md) 和 [学习路线](docs/learning-path.md)，按阶段前进。
+4. 每门课先读 `impl/README.md`，跑 `impl/run.py`（或 P0 的 `impl/diagnostic.py`），再读论文和官方参考代码。
+5. 每门课必须完成 `real_practice` 中的真实任务或在自己的项目里做等价实验，然后把证据写进 `notes.md` 和 [学习进度](PROGRESS.md)。
+
+## 路线概览
+
+| 阶段 | 性质 | 数量 | 目标 |
+|---|---|---|---|
+| P0 · 基础诊断 | 必修 | 1 | 入学门禁：确认数学、PyTorch、训练和评测没有硬缺口；诊断通过可跳到 L。 |
+| L · LLM 基础 | 必修 | 5 | 语言侧从 attention 到位置编码、优化器和推理效率，全部是 VLM 的前置。 |
+| M1 · 视觉与跨模态基础 | 必修 | 8 | 视觉自监督、对比对齐、融合结构，以及 BLIP 到 Flamingo 的连接路线。 |
+| M2 · VLM 架构与训练 | 必修 | 5 | 从视觉指令微调到设计空间、数据配方和多任务 VLM。 |
+| M3 · 数据、评测与对齐 | 必修 | 3 | 能把模型做出来，也能证明它变好了：数据过滤、评测协议和偏好对齐。 |
+| G · 生成模型（选修） | 选修 | 6 | 扩散、VQ/自回归、flow matching/DiT 与统一理解生成。 |
+| A · 音频与语音（选修） | 选修 | 3 | 语音识别、音频-语言模型与全模态语音对话。 |
+| V · 视频（选修） | 选修 | 3 | 视频时序建模、长视频 token 压缩与视频 VLM。 |
+| R · 检索与文档（选修） | 选修 | 3 | 检索/RAG、late interaction 与 OCR/文档理解。 |
+| E · 3D、具身与 Agent（选修） | 选修 | 3 | 3D 视觉、VLA 和 GUI Agent 三条靠近真实世界的路线。 |
+| T · 多模态推理（选修） | 选修 | 1 | 视觉搜索、CoT、自洽投票与测试时扩展。 |
+| C · 模型家族与专题案例库 | 案例库 | 23 | 宽覆盖的参考案例：按需要读，不要求逐篇精读，也不进入必做进度。 |
+
+详细阶段顺序、建议周数和每阶段出口标准见 [docs/learning-path.md](docs/learning-path.md)。
+
+## 必做主线
+
+1. **P0**：`P0.1` 基础诊断。数学、PyTorch、attention、优化和评测，不会的按 README 补；全过则跳过。
+2. **L**：`01` Transformer → LLM 组件（tokenizer / RMSNorm / SwiGLU / 解码）→ 位置编码 → 优化器与训练工程 → 推理效率。
+3. **M1**：ViT → 视觉自监督 → CLIP → SigLIP → 多模态融合 → BLIP / BLIP-2 → Flamingo。
+4. **M2**：LLaVA → LLaVA-1.5 → 设计空间（Prismatic / What matters）→ LLaVA-OneVision。
+5. **M3**：多模态数据 → 评测 → 对齐（DPO / RLHF / GRPO）。
+
+主线的出口不是“读完”，而是至少完成两个可展示的实验：一个 CLIP/SigLIP 或融合机制的对照实验，一个 3B-7B VLM 的数据/微调/评测闭环。
+
+## 选修方向
+
+- **G 生成模型**：DDPM/DDIM → VQ-VAE/离散 token → Flow Matching/DiT → Show-o/Janus 等统一模型。
+- **A 音频与语音**：Mel/STFT → Whisper 与 wav2vec → CLAP/Audio LMs → Qwen2.5-Omni 的流式语音。
+- **V 视频**：tubelet 与时空 attention → 长视频 token 压缩 → Video-LLaVA。
+- **R 检索与文档**：DPR/ColBERT → ColPali → OCR-free 文档理解。
+- **E 3D、具身与 Agent**：NeRF/3DGS → OpenVLA/RT-2 → GUI grounding 与 OSWorld。
+- **T 推理**：V*、视觉搜索、CoT、自洽投票和测试时扩展。
+
+## 每门课的固定流程
+
+1. 看本课 `impl/README.md`，先把数据和张量流画出来。
+2. 跑 `impl/run.py` 或 `impl/diagnostic.py`，对照 `impl/results.md` 复现一次。
+3. 读论文和扩展论文，把公式、实现、实验三者对齐。
+4. 读 `code/` 的本地参考实现，写清它和论文/实现的差异。
+5. 做 `real_practice`：真实数据、基线、指标、显存/延迟、失败样例，一个都不能少。
 
 ## 参考源码、权重与论文
 
-- 每课 `code/` 已纳入 Git，包含官方或高星 PyTorch 参考源码；来源、commit 与许可同时见各课 `code/SOURCES.md`。
-- 为控制仓库体积，源码快照裁剪了图片、视频、PDF、权重和大体积数据文件；第10课为综述，使用 CLIP 作为代表性高星参考实现。
-- `weights/` 和 `paper/*.pdf` 仍只保存在本地，不进入 Git。官方无 PyTorch 仓库时，清单会标注原因并改用高 star 的 PyTorch 复刻。
+- 每门课 `code/` 包含官方/社区参考代码或本仓库的离线参考实现；来源、上游链接与许可见 `code/SOURCES.md`。
+- 源码快照会裁剪图片、视频、PDF、权重和大体积数据文件；`weights/` 与 `paper/*.pdf` 只保存在本地。
 - 本地状态和上游链接：[docs/assets.md](docs/assets.md)。
-
-## 课程地图
-
-### P1 · 基础
-
-[Transformer](courses/01-transformer/README.md) · [ResNet](courses/02-resnet/README.md) · [ViT](courses/03-vit/README.md) · [Swin Transformer](courses/04-swin-transformer/README.md)
-
-### P1 · 跨模态基础
-
-[CLIP](courses/05-clip/README.md) · [BLIP](courses/06-blip/README.md) · [BLIP-2](courses/07-blip-2/README.md)
-
-### P1 · VLM 入门
-
-[LLaVA](courses/08-llava/README.md) · [LLaVA-1.5](courses/09-llava-1.5/README.md) · [VLM 入门综述](courses/10-vlm-survey/README.md)
-
-### P1 · VLM 家族（扩展阅读）
-
-[Qwen-VL](courses/11-qwen-vl/README.md) · [Qwen2-VL](courses/12-qwen2-vl/README.md) · [Qwen2.5-VL](courses/13-qwen2.5-vl/README.md) · [Qwen3-VL](courses/14-qwen3-vl/README.md) · [InternVL](courses/15-internvl/README.md) · [InternVL 1.5](courses/16-internvl-1.5/README.md) · [InternVL 2.5](courses/17-internvl-2.5/README.md) · [InternVL3](courses/18-internvl3/README.md) · [InternVL 3.5](courses/19-internvl-3.5/README.md) · [GLM-4.1V / GLM-4.5V](courses/20-glm-4.1v-4.5v/README.md) · [MiniCPM-V](courses/21-minicpm-v/README.md) · [MiniCPM-V 4.5](courses/22-minicpm-v-4.5/README.md) · [DeepSeek-VL](courses/23-deepseek-vl/README.md) · [PaliGemma](courses/24-paligemma/README.md) · [Seed1.5-VL](courses/25-seed1.5-vl/README.md) · [Kimi-VL](courses/26-kimi-vl/README.md)
-
-### P2 · 架构与对齐
-
-[Flamingo](courses/27-flamingo/README.md) · [SigLIP](courses/28-siglip/README.md) · [ImageBind](courses/29-imagebind/README.md) · [InstructBLIP](courses/30-instructblip/README.md)
-
-### P2 · 设计与训练配方
-
-[Prismatic VLMs](courses/31-prismatic-vlms/README.md) · [What Matters When Building VLMs](courses/32-what-matters-vlm/README.md) · [Cambrian-1](courses/33-cambrian-1/README.md) · [LLaVA-OneVision](courses/34-llava-onevision/README.md) · [Molmo & PixMo](courses/35-molmo/README.md)
-
-### P2 · 统一与全模态
-
-[Florence-2](courses/36-florence-2/README.md) · [Show-o](courses/37-show-o/README.md) · [Janus](courses/38-janus/README.md) · [Qwen2.5-Omni](courses/39-qwen2.5-omni/README.md)
-
-### P2 · 检索与视频
-
-[ColPali](courses/40-colpali/README.md) · [Video-LLaVA](courses/41-video-llava/README.md)
-
-## 推荐阅读顺序
-
-**主线**：Transformer → ResNet → ViT → CLIP → LLaVA → LLaVA-1.5 → VLM 综述。
-
-**穿插**：Swin、BLIP、BLIP-2。Swin 放在 ViT 后；BLIP 系列放在 CLIP 后、LLaVA 前。
-
-**扩展**：Qwen、InternVL、GLM、MiniCPM、DeepSeek、PaliGemma、Seed、Kimi。先挑 2-3 个家族精读，其他泛读。
-
-**进阶**：P2 的 15 篇按“设计空间 → 架构 → 统一/全模态 → 检索/视频”阅读。建议先读 Prismatic、What matters、Cambrian-1 建立设计判断，再读 Flamingo、Show-o、Janus、ColPali。
-
-**评测基准**：MMMU、MathVista、HallusionBench、MMBench、POPE 的用途和官方仓库见 [`docs/benchmarks.md`](docs/benchmarks.md)。
-
-## 每课的固定流程
-
-1. 先看本课 `impl/README.md` 和 `impl/core.py`：理解最小 PyTorch 核心模块、张量形状和数据流。
-2. 运行 `impl/run.py`，对照 `impl/results.md` 看实际输出、loss/指标和可复现命令。
-3. 看论文 PDF：把实现映射回论文方法、实验和局限。
-4. 再读 `code/` 里的官方/参考 PyTorch 源码，在 `notes.md` 写下实现差异和可迁移点。
+- 当前环境无法访问 GitHub 时，先用 `impl/` 的离线机制实现和 `code/SOURCES.md` 中的上游链接学习；网络恢复后运行 `python scripts/fetch_assets.py --only <slug> --code --papers` 补抓。
 
 ## 目录结构
 
 ```text
 .
 ├── README.md                  # 总览
-├── PROGRESS.md                # 学习进度
-├── requirements.txt           # 实验依赖清单（venv 复用系统 CUDA PyTorch）
-├── data/                      # 本地开源数据集与缓存（gitignore）
+├── PROGRESS.md                # 分层学习进度
+├── requirements.txt           # 实验依赖
+├── data/                      # 本地小数据与缓存（gitignore）
 ├── courses/
-│   └── <topic>/
-│       ├── README.md
-│       ├── notes.md
-│       ├── impl/              # 手写简易 PyTorch 实现、原理、实验与结果
-│       ├── paper/             # 论文 PDF（本地）
-│       ├── code/              # 官方/参考 PyTorch 源码（已纳入 Git；大资产裁剪）
-│       └── weights/           # 可用权重（本地，gitignore）
+│   ├── p0-diagnostic/         # P0 基础诊断
+│   ├── llm-*/                 # LLM 基础
+│   ├── 01-41-*/               # 原有论文与模型案例
+│   └── <new-topic>/           # 多模态方法、方向选修
 ├── docs/
+│   ├── learning-path.md       # 阶段路线、周数和出口标准
+│   ├── foundations.md         # P0 诊断与补课清单
 │   ├── rtx5090-setup.md       # 本地环境与显存规划
 │   ├── paper-reading.md       # 论文阅读方法
-│   ├── projects.md            # 用于求职的两个项目模板
-│   ├── github-setup.md        # 本地仓库推送到 GitHub
-│   ├── benchmarks.md          # MMMU/MathVista/HallusionBench 等评测基准
-│   ├── data.md                # 本地数据集来源与准备脚本
+│   ├── projects.md            # 求职项目模板
+│   ├── benchmarks.md          # 多模态评测基准
+│   ├── data.md                # 数据集来源与准备
 │   ├── assets.md              # 参考源码/权重/PDF 状态
 │   └── sources.md             # 选题来源与版权说明
 └── scripts/
-    ├── course_catalog.py      # 课程元数据（改这里）
-    ├── build_course.py        # 生成 README/索引/进度表
+    ├── course_catalog.py      # 课程主清单
+    ├── course_catalog_*.py    # 基础、方法、方向课程
+    ├── curriculum.py          # 分层、先后顺序和必修/选修
+    ├── build_course.py        # 生成课程 README/索引/进度
     ├── asset_catalog.py       # 每课源码/权重映射
     ├── fetch_assets.py        # 克隆源码、下载 PDF 与权重
-    ├── check_repo.py          # 验证课程文件、链接、注释和双语材料
-    ├── prepare_datasets.py   # 下载/准备本地小数据集
+    ├── check_repo.py          # 校验目录、链接、资源与代码注释
+    ├── prepare_datasets.py    # 下载/准备本地小数据
     └── check_gpu.py           # 验证 Blackwell/CUDA
 ```
 
 ## 相关文档
 
+- [学习路线与阶段出口](docs/learning-path.md)
+- [P0 基础诊断](docs/foundations.md)
 - [RTX 5090 本地环境](docs/rtx5090-setup.md)
 - [论文阅读方法](docs/paper-reading.md)
 - [两个求职项目模板](docs/projects.md)
-- [GitHub 建库与推送](docs/github-setup.md)
 - [多模态评测基准](docs/benchmarks.md)
 - [本地数据集与准备脚本](docs/data.md)
 - [参考源码/权重/PDF 状态](docs/assets.md)
@@ -122,10 +124,11 @@
 
 ## 维护
 
-课程列表在 [`scripts/course_catalog.py`](scripts/course_catalog.py) 中。改完后运行：
+课程列表在 [`scripts/course_catalog.py`](scripts/course_catalog.py) 及 `course_catalog_*.py` 中；分层和顺序在 [`scripts/curriculum.py`](scripts/curriculum.py) 中。改完后运行：
 
 ```bash
 python scripts/build_course.py
+python scripts/check_repo.py
 ```
 
 这会重新生成所有课程 README、课程总览和进度表；不会覆盖已有的 `notes.md` 个人笔记。

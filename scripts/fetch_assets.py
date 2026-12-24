@@ -204,6 +204,16 @@ def write_code_sources(slug: str) -> None:
         lines.append(f"  - 本地路径：`{target.relative_to(ROOT)}`")
     if not ASSETS[slug]["code"]:
         lines.append("本课没有独立可克隆的 PyTorch 实现。")
+    reference = code_dir / "reference.py"
+    if reference.exists():
+        lines.append("")
+        lines.append("## 离线参考实现")
+        lines.append("")
+        lines.append(
+            "- `code/reference.py`：本仓库为离线环境编写的可运行 PyTorch 参考实现，"
+            "用于和 `impl/core.py` 对照阅读。它不是上游仓库的替代品；"
+            "上游源码和 commit 仍以上面的链接为准。"
+        )
     (code_dir / "SOURCES.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -302,11 +312,13 @@ def write_weight_sources(slug: str, statuses: dict[str, str]) -> None:
 
 
 def ensure_paper_readme(slug: str, course: dict) -> None:
-    """Create a small tracked reading page when a PDF exists."""
+    """Create a tracked reading page; PDF itself remains local/gitignored."""
     paper_dir = COURSES_DIR / slug / "paper"
-    if not (paper_dir / "paper.pdf").exists():
-        return
+    paper_dir.mkdir(parents=True, exist_ok=True)
     readme = paper_dir / "README.md"
+    if readme.exists():
+        return
+    pdf = paper_dir / "paper.pdf"
     lines = [
         f"# {course['topic']} · 论文原文",
         "",
@@ -314,9 +326,20 @@ def ensure_paper_readme(slug: str, course: dict) -> None:
         f"- 作者：{course['authors']}",
         f"- 发表：{course['venue']}（{course['year']}）",
         f"- arXiv：<https://arxiv.org/abs/{course['arxiv']}>",
-        f"- 本地英文原文：`paper.pdf`（已下载；PDF 不提交到 Git）",
-        "",
     ]
+    if pdf.exists():
+        lines.append("- 本地英文原文：`paper.pdf`（已下载；PDF 不提交到 Git）")
+    else:
+        lines.append(
+            "- 本地英文原文：尚未下载（PDF 不提交到 Git；网络恢复后运行 "
+            f"`python scripts/fetch_assets.py --only {slug} --papers`）"
+        )
+    lines.append("")
+    lines.append("## 阅读提示")
+    lines.append("")
+    lines.append("- 先回答课程 README 中的问题，再把关键公式、数据流和实验对应到 `impl/`。")
+    lines.append("- 扩展论文、官方代码和更多资料见课程 README 的“扩展论文”和“官方资源”。")
+    lines.append("")
     readme.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -458,8 +481,8 @@ def main() -> int:
             slug = course["slug"]
             if slug not in selected_set:
                 continue
-            if download_paper(slug, course, force=args.force):
-                ensure_paper_readme(slug, course)
+            download_paper(slug, course, force=args.force)
+            ensure_paper_readme(slug, course)
 
     if args.weights:
         for course in COURSES:
@@ -473,6 +496,8 @@ def main() -> int:
                 )
             write_weight_sources(slug, statuses)
 
+    for course in COURSES:
+        ensure_paper_readme(course["slug"], course)
     generate_assets_doc()
     print("docs/assets.md updated")
     return 0

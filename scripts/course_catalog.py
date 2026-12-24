@@ -750,3 +750,12 @@ COURSES = [
 from course_catalog_p2 import P2_COURSES  # noqa: E402
 
 COURSES.extend(P2_COURSES)
+
+# P0 诊断、LLM 基础、多模态方法基础和方向选修放在独立文件，便于维护。
+from course_catalog_foundations import FOUNDATION_COURSES  # noqa: E402
+from course_catalog_mm import MULTIMODAL_COURSES  # noqa: E402
+from course_catalog_tracks import TRACK_COURSES  # noqa: E402
+
+COURSES.extend(FOUNDATION_COURSES)
+COURSES.extend(MULTIMODAL_COURSES)
+COURSES.extend(TRACK_COURSES)
