@@ -1,10 +1,10 @@
 # 课程与机制实验规范
 
-本仓库的课程按学习顺序编号为 **01–64**，目录结构为 `courses/<类型目录>/<NN>-<slug>/`：
+本仓库的课程按学习顺序编号为 **01–75**，目录结构为 `courses/<类型目录>/<NN>-<slug>/`：
 
-- `courses/required/<子类>/<NN>-<slug>/`：必修（01–22）
-- `courses/electives/<子类>/<NN>-<slug>/`：选修（23–41）
-- `courses/case-library/<子类>/<NN>-<slug>/`：案例库（42–64）
+- `courses/required/<子类>/<NN>-<slug>/`：必修（01–25）
+- `courses/electives/<子类>/<NN>-<slug>/`：选修（26–52）
+- `courses/case-library/<子类>/<NN>-<slug>/`：案例库（53–75）
 
 编号与顺序由 [scripts/curriculum.py](../scripts/curriculum.py) 的 `STAGES` 决定，分类和路径由课程条目的 `group` 字段决定。改顺序时先改 `curriculum.py`，再重跑 `build_course.py`；不要手工移动课程目录或手改编号。
 

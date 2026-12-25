@@ -1,6 +1,6 @@
 """课程分层、路线顺序和目录路径。
 
-课程按学习顺序统一编号 01–64（见 COURSE_NUMBER_BY_SLUG）；
+课程按学习顺序统一编号 01–75（见 COURSE_NUMBER_BY_SLUG）；
 目录为 courses/<group>/<NN>-<slug>/，group 来自课程条目的 group 字段。
 顺序由本文件的 STAGES 决定。
 """
@@ -28,12 +28,13 @@ STAGES: list[dict] = [
         "key": "llm",
         "title": "L · LLM 基础",
         "tier": "required",
-        "description": "语言侧从 attention 到位置编码、优化器和推理效率，全部是 VLM 的前置。",
+        "description": "语言侧从 attention 到位置编码、优化器、分布式训练和推理效率，全部是 VLM 的前置。",
         "slugs": [
             "transformer",
             "llm-foundations",
             "llm-position-encoding",
             "llm-training-optimizers",
+            "distributed-training",
             "llm-inference-efficiency",
         ],
     },
@@ -41,10 +42,11 @@ STAGES: list[dict] = [
         "key": "mm-foundations",
         "title": "M1 · 视觉与跨模态基础",
         "tier": "required",
-        "description": "视觉自监督、对比对齐、融合结构，以及 BLIP 到 Flamingo 的连接路线。",
+        "description": "视觉自监督、稠密视觉任务、对比对齐、融合结构，以及 BLIP 到 Flamingo 的连接路线。",
         "slugs": [
             "vit",
             "self-supervised-vision",
+            "dense-vision",
             "clip",
             "siglip",
             "multimodal-fusion",
@@ -68,22 +70,24 @@ STAGES: list[dict] = [
     },
     {
         "key": "data-eval-align",
-        "title": "M3 · 数据、评测与对齐",
+        "title": "M3 · 数据、评测、对齐与安全",
         "tier": "required",
-        "description": "能把模型做出来，也能证明它变好了：数据过滤、评测协议和偏好对齐。",
+        "description": "能把模型做出来，也能证明它变好、变得可靠：数据过滤、评测协议、偏好对齐与安全可解释性。",
         "slugs": [
             "multimodal-data",
             "multimodal-evaluation",
             "multimodal-alignment",
+            "safety-reliability",
         ],
     },
     {
         "key": "generation",
         "title": "G · 生成模型（选修）",
         "tier": "elective",
-        "description": "扩散、VQ/自回归、flow matching/DiT 与统一理解生成。",
+        "description": "扩散、可控图像编辑、VQ/自回归、flow matching/DiT 与统一理解生成。",
         "slugs": [
             "diffusion-models",
+            "image-editing",
             "vq-autoregressive-generation",
             "flow-matching-dit",
             "florence-2",
@@ -95,9 +99,10 @@ STAGES: list[dict] = [
         "key": "audio",
         "title": "A · 音频与语音（选修）",
         "tier": "elective",
-        "description": "语音识别、音频-语言模型与全模态语音对话。",
+        "description": "语音识别、TTS/音频生成、音频-语言模型与全模态语音对话。",
         "slugs": [
             "speech-recognition",
+            "speech-audio-generation",
             "audio-language-models",
             "qwen2.5-omni",
         ],
@@ -106,9 +111,10 @@ STAGES: list[dict] = [
         "key": "video",
         "title": "V · 视频（选修）",
         "tier": "elective",
-        "description": "视频时序建模、长视频 token 压缩与视频 VLM。",
+        "description": "视频时序建模、视频生成/世界模型、长视频 token 压缩与视频 VLM。",
         "slugs": [
             "video-temporal-modeling",
+            "video-generation",
             "video-llava",
             "long-video-understanding",
         ],
@@ -128,11 +134,13 @@ STAGES: list[dict] = [
         "key": "embodied-agent",
         "title": "E · 3D、具身与 Agent（选修）",
         "tier": "elective",
-        "description": "3D 视觉、VLA 和 GUI Agent 三条靠近真实世界的路线。",
+        "description": "3D 视觉与生成、VLA、GUI Agent 和多模态工具调用，靠近真实世界的路线。",
         "slugs": [
             "3d-vision",
+            "3d-generation-sim",
             "embodied-vla",
             "gui-agent",
+            "multimodal-agent",
         ],
     },
     {
@@ -141,6 +149,27 @@ STAGES: list[dict] = [
         "tier": "elective",
         "description": "视觉搜索、CoT、自洽投票与测试时扩展。",
         "slugs": ["multimodal-reasoning"],
+    },
+    {
+        "key": "systems",
+        "title": "S · 系统与部署（选修）",
+        "tier": "elective",
+        "description": "VLM 服务、KV cache、continuous batching、视觉 token 预算与部署评测。",
+        "slugs": ["vlm-deployment"],
+    },
+    {
+        "key": "domain",
+        "title": "D · 领域与多语言（选修）",
+        "tier": "elective",
+        "description": "垂直领域适配、跨语言迁移、领域数据和评测。",
+        "slugs": ["domain-multilingual"],
+    },
+    {
+        "key": "capstone",
+        "title": "P · 综合项目（选修）",
+        "tier": "elective",
+        "description": "把数据、模型、训练、评测和部署串成可复现的端到端项目。",
+        "slugs": ["capstone"],
     },
     {
         "key": "case-library",
@@ -202,7 +231,7 @@ TIER_LABELS = {
 }
 TIER_ORDER = {"required": 0, "elective": 1, "case": 2}
 
-# 全局编号 01-64 按学习顺序排列；目录位置由 group 决定。
+# 全局编号 01-75 按学习顺序排列；目录位置由 group 决定。
 COURSE_NUMBER_BY_SLUG: dict[str, str] = {
     slug: f"{index:02d}" for index, slug in enumerate(ROUTE_ORDER, start=1)
 }
@@ -212,13 +241,16 @@ GROUP_LABELS: dict[str, str] = {
     "required/02-llm-basics": "必修 · L LLM 基础",
     "required/03-vision-multimodal": "必修 · M1 视觉与跨模态基础",
     "required/04-vlm-training": "必修 · M2 VLM 架构与训练",
-    "required/05-data-eval-align": "必修 · M3 数据、评测与对齐",
+    "required/05-data-eval-align-safety": "必修 · M3 数据、评测、对齐与安全",
     "electives/01-generation": "选修 · G 生成模型",
     "electives/02-audio": "选修 · A 音频与语音",
     "electives/03-video": "选修 · V 视频",
     "electives/04-retrieval-doc": "选修 · R 检索与文档",
     "electives/05-3d-embodied-agent": "选修 · E 3D、具身与 Agent",
     "electives/06-reasoning": "选修 · T 多模态推理",
+    "electives/07-systems": "选修 · S 系统与部署",
+    "electives/08-domain": "选修 · D 领域与多语言",
+    "electives/09-capstone": "选修 · P 综合项目",
     "case-library/01-vision-backbones": "案例库 · 视觉骨干",
     "case-library/02-vlm-families": "案例库 · VLM 模型家族",
     "case-library/03-methods": "案例库 · 方法与专题",
@@ -252,7 +284,7 @@ def tier_of(course_or_slug: str | dict) -> str:
 
 
 def course_code(course: str | dict) -> str:
-    """全局两位编号（01-64），按学习顺序。"""
+    """全局两位编号（01-75），按学习顺序。"""
     return COURSE_NUMBER_BY_SLUG[_slug_of(course)]
 
 

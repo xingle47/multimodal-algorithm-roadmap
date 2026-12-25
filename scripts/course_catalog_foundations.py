@@ -1,6 +1,6 @@
 """P0 基础诊断与 LLM 基础课程。
 
-课程编号与目录位置由 curriculum.py 按学习顺序生成（01–64）。
+课程编号与目录位置由 curriculum.py 按学习顺序生成（01–75）。
 每门课都给出一个主论文、一组扩展阅读、一个能跑的机制实验和一个真实任务。
 """
 
@@ -135,7 +135,7 @@ FOUNDATION_COURSES = [
         "practice": "实现并比较 sinusoidal、learned、relative bias、RoPE、ALiBi、NoPE 六种位置编码；在一个小型 decoder-only 模型上训练长度 64、测试长度 128/256，记录 loss 和 attention 模式；手写 RoPE 的 rotate_half 与频率缩放并做单元测试。",
         "real_practice": "在真实 Llama/Qwen 模型里定位 RoPE 的 cos/sin cache 和 Q/K 旋转位置；用 4k→8k 的扩展示例比较 positional interpolation 与 YaRN 的效果和显存。",
         "prereq": ["llm-foundations"],
-        "note": "第 46 课 Qwen2-VL 的 M-RoPE 与第 31 课 Qwen2.5-Omni 的 TMRoPE 会复用本课实现。",
+        "note": "第 57 课 Qwen2-VL 的 M-RoPE 与第 36 课 Qwen2.5-Omni 的 TMRoPE 会复用本课实现。",
     },
     {
         "slug": "llm-training-optimizers",

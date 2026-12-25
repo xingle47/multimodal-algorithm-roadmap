@@ -215,4 +215,4 @@ loss                      标量
 - 把 `CausalSelfAttention` 加上 dropout 和 warmup schedule，观察训练稳定性；
 - 用同样的结构实现一个 encoder-decoder 翻译玩具任务；
 - 阅读 [The Annotated Transformer](https://github.com/harvardnlp/annotated-transformer)，对比本实现省略了哪些工程细节；
-- 继续到 [02 ResNet](../../../../case-library/01-vision-backbones/42-resnet/README.md)；课程导航见 [课程总览](../../../../README.md)。
+- 继续到 [02 ResNet](../../../../case-library/01-vision-backbones/53-resnet/README.md)；课程导航见 [课程总览](../../../../README.md)。

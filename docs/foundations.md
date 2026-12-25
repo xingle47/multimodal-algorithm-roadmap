@@ -122,7 +122,7 @@ def bootstrap_ci(sample, n_boot=1000, seed=0):
 
 **补课顺序（约 2-3 天）：**
 
-1. [多模态评测](../courses/required/05-data-eval-align/21-multimodal-evaluation/README.md) 的 `practice` 和评测指标部分
+1. [多模态评测](../courses/required/05-data-eval-align-safety/23-multimodal-evaluation/README.md) 的 `practice` 和评测指标部分
 2. [P0 机制实验](../courses/required/01-basic-diagnostics/01-p0-diagnostic/impl/README.md) 的 `bootstrap_ci` / `bootstrap_coverage`
 3. 用 20 条样本手算 bootstrap：自己写几行 numpy 模拟，确认区间宽度随 `n` 增大而变窄
 4. 读 [benchmarks.md](benchmarks.md) 的评测基准列表，选一个看它的指标定义
@@ -145,7 +145,7 @@ def bootstrap_ci(sample, n_boot=1000, seed=0):
 **补课顺序（约 2-3 天）：**
 
 1. [RTX 5090 本地环境](rtx5090-setup.md) 的显存规划部分
-2. [第 06 课 · 推理效率](../courses/required/02-llm-basics/06-llm-inference-efficiency/README.md) 的 KV cache / GQA / FlashAttention 部分
+2. [第 07 课 · 推理效率](../courses/required/02-llm-basics/07-llm-inference-efficiency/README.md) 的 KV cache / GQA / FlashAttention 部分
 3. [P0 机制实验](../courses/required/01-basic-diagnostics/01-p0-diagnostic/impl/README.md) 的 `bf16_weight_gb` / `kv_cache_bytes`，自己手算 7B 在 4k 和 8k 的 KV cache（结果应约 2 GiB / 4 GiB）
 4. 0.5B-1B 小模型的真实 LoRA 微调可以放到后面的真实任务，不占 P0 时间
 

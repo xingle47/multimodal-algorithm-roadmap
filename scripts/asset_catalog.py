@@ -578,4 +578,63 @@ ASSETS: dict[str, dict] = {
         ],
         "weights_note": "机制实验使用合成 UI 截图；真实截图实验按需下载 OS-Atlas 权重。",
     },
+    "distributed-training": {
+        "code": [code("microsoft/DeepSpeed", kind="official_pytorch")],
+        "weights": [],
+        "weights_note": "本课机制实验在单进程/小张量上模拟 ZeRO 分片；不默认下载训练权重。",
+    },
+    "dense-vision": {
+        "code": [code("facebookresearch/detr", kind="official_pytorch")],
+        "weights": [
+            weight("facebook/detr-resnet-50", download=False, size_gb=0.16, note="检测器权重，按需下载")
+        ],
+        "weights_note": "机制实验在合成图上从零训练 TinyDETR；官方 DETR 权重不默认下载。",
+    },
+    "safety-reliability": {
+        "code": [],
+        "weights": [],
+        "weights_note": "本课机制实验使用合成 POPE 风格数据；不默认下载 VLM 或评测权重。",
+    },
+    "image-editing": {
+        "code": [code("lllyasviel/ControlNet", kind="official_pytorch")],
+        "weights": [
+            weight("lllyasviel/control_v11p_sd15_canny", download=False, size_gb=1.45, note="ControlNet 权重，约 1.5GB，按需下载")
+        ],
+        "weights_note": "机制实验用合成条件 DDPM；ControlNet/SD 大权重不默认下载。",
+    },
+    "speech-audio-generation": {
+        "code": [],
+        "weights": [],
+        "weights_note": "本课从合成音频/音素训练 Tiny TTS 机制模型；Tacotron 或大模型权重不默认下载。",
+    },
+    "video-generation": {
+        "code": [code("lucidrains/video-diffusion-pytorch", kind="community_pytorch")],
+        "weights": [],
+        "weights_note": "机制实验在合成视频上训练 toy diffusion；视频生成大模型权重不默认下载。",
+    },
+    "3d-generation-sim": {
+        "code": [code("ashawkey/stable-dreamfusion", kind="community_pytorch")],
+        "weights": [],
+        "weights_note": "机制实验优化小型点云/GMM toy SDS；Stable-DreamFusion 与 SD 权重不默认下载。",
+    },
+    "multimodal-agent": {
+        "code": [code("web-arena-x/visualwebarena", kind="official_pytorch")],
+        "weights": [],
+        "weights_note": "机制实验使用合成视觉网页环境；VisualWebArena 的真实网页和 VLM 权重不默认下载。",
+    },
+    "vlm-deployment": {
+        "code": [code("vllm-project/vllm", kind="official_pytorch")],
+        "weights": [],
+        "weights_note": "机制实验模拟分页 KV cache 与调度；不默认下载模型权重。",
+    },
+    "domain-multilingual": {
+        "code": [code("google-research/big_vision", kind="official_pytorch")],
+        "weights": [],
+        "weights_note": "机制实验使用合成多语言图文数据；PaLI 等模型权重不默认下载。",
+    },
+    "capstone": {
+        "code": [code("NVlabs/VILA", kind="official_pytorch")],
+        "weights": [],
+        "weights_note": "Capstone 机制实验使用合成数据闭环；VILA/LLaVA 权重按需自行下载。",
+    },
 }

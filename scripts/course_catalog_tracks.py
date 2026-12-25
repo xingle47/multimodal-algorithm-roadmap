@@ -131,7 +131,7 @@ TRACK_COURSES = [
         "practice": "从零实现 conditional flow matching：采样 x0~N(0,I) 与 x1~数据，构造线性插值 x_t=(1-t)x0+t x1，回归速度 v=x1-x0；训练一个 2D MLP，比较 Euler/Heun、1/10/50 步采样和不同时间采样分布的质量。再实现一个极小的 DiT block（patchify + adaLN-Zero），用 shape 和梯度测试验证。",
         "real_practice": "在 CIFAR-10 或小图像集上训练一个小 DiT/Flow Matching 模型，比较与 DDPM 在相同参数量、步数下的生成质量/训练稳定性/采样时间；或加载 SD3/FLUX 做推理，记录 patch 数、显存和采样步数。",
         "prereq": ["diffusion-models", "llm-foundations"],
-        "note": "本课默认你已做过第 23 课（扩散模型）的 2D DDPM 实验；若没做，先补第 23 课，否则会把 time embedding、采样器混在一起。",
+        "note": "本课默认你已做过第 26 课（扩散模型）的 2D DDPM 实验；若没做，先补第 26 课，否则会把 time embedding、采样器混在一起。",
     },
     {
         "slug": "speech-recognition",
@@ -217,7 +217,7 @@ TRACK_COURSES = [
         "practice": "实现 audio-text contrastive 的最小训练：用合成音频事件（不同基频/节奏/加性噪声）和对应文本，训练一个小 audio encoder + text encoder，测 audio→text R@1；再实现一个音频 token 的量化器/波形重建，比较连续特征和离散 token 的表示差异。",
         "real_practice": "运行 Qwen2-Audio 或 Qwen2.5-Omni-3B，做 20 条音频问答（语音指令、环境音、音乐片段），比较“ASR→LLM”两阶段和端到端音频 LLM 的准确率、延迟、显存；检查中文/英文和噪声条件。",
         "prereq": ["speech-recognition", "llava"],
-        "note": "Qwen2.5-Omni 的 Thinker/Talker 在原有第 31 课；本课补音频表征、CLAP 和 codec 基础。",
+        "note": "Qwen2.5-Omni 的 Thinker/Talker 在原有第 36 课；本课补音频表征、CLAP 和 codec 基础。",
     },
     {
         "slug": "video-temporal-modeling",
@@ -277,7 +277,7 @@ TRACK_COURSES = [
             ("LongVA 官方仓库", "https://github.com/EvolvingLMMs-Lab/LongVA"),
         ],
         "learning": [
-            ("Video-LLaVA（第 33 课）", "../33-video-llava/README.md"),
+            ("Video-LLaVA（第 39 课）", "../39-video-llava/README.md"),
             ("Qwen2.5-VL 官方仓库", "https://github.com/QwenLM/Qwen2.5-VL"),
             ("Video-MME", "https://github.com/MME-Benchmarks/Video-MME"),
         ],
@@ -300,7 +300,7 @@ TRACK_COURSES = [
         "practice": "实现视频 token 压缩器：均匀采样 vs 关键帧、空间 pooling、时间池化、query/Perceiver 压缩；做一个合成的长视频 QA 数据集（隐藏目标/时间顺序/首尾事件），比较不同 token 预算下的准确率、显存和延迟。实现 streaming memory 的简单摘要更新。",
         "real_practice": "用 Qwen2.5-VL-7B 或 LongVILA 在 Video-MME/LongVideoBench 中抽 50 条，比较 8/32/128 帧、token 压缩开关和不同 max context；报告准确率、视觉 token 数、p95 延迟和失败类型。",
         "prereq": ["video-temporal-modeling", "llava"],
-        "note": "本课与第 33 课 Video-LLaVA 的关系是“基础视频 VLM → 长视频 token 预算”；不要只调框架的 max_frames 而不分析信息丢失。",
+        "note": "本课与第 39 课 Video-LLaVA 的关系是“基础视频 VLM → 长视频 token 预算”；不要只调框架的 max_frames 而不分析信息丢失。",
     },
     {
         "slug": "3d-vision",

@@ -2,7 +2,7 @@
 
 > L · LLM 基础　｜　必修　｜　主论文：**RoFormer: Enhanced Transformer with Rotary Position Embedding**
 
-> **提示**：第 46 课 Qwen2-VL 的 M-RoPE 与第 31 课 Qwen2.5-Omni 的 TMRoPE 会复用本课实现。
+> **提示**：第 57 课 Qwen2-VL 的 M-RoPE 与第 36 课 Qwen2.5-Omni 的 TMRoPE 会复用本课实现。
 
 ## 先修
 

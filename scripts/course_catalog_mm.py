@@ -89,7 +89,7 @@ MULTIMODAL_COURSES = [
     },
     {
         "slug": "multimodal-data",
-        "group": "required/05-data-eval-align",
+        "group": "required/05-data-eval-align-safety",
         "code": "20",
         "topic": "多模态数据工程：过滤、去重、配比与许可",
         "title": "DataComp: In search of the next generation of multimodal datasets",
@@ -130,7 +130,7 @@ MULTIMODAL_COURSES = [
     },
     {
         "slug": "multimodal-evaluation",
-        "group": "required/05-data-eval-align",
+        "group": "required/05-data-eval-align-safety",
         "code": "21",
         "topic": "多模态评测：指标、分层、异常样本与置信区间",
         "title": "MMBench: Is Your Multi-modal Model an All-around Player?",
@@ -175,7 +175,7 @@ MULTIMODAL_COURSES = [
     },
     {
         "slug": "multimodal-alignment",
-        "group": "required/05-data-eval-align",
+        "group": "required/05-data-eval-align-safety",
         "code": "22",
         "topic": "多模态对齐与偏好优化：RLHF、DPO、GRPO",
         "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
@@ -234,7 +234,7 @@ MULTIMODAL_COURSES = [
         "learning": [
             ("Sentence Transformers", "https://github.com/UKPLab/sentence-transformers"),
             ("BEIR 检索评测", "https://github.com/beir-cellar/beir"),
-            ("ColPali（本仓库第 36 课）", "../36-colpali/README.md"),
+            ("ColPali（本仓库第 42 课）", "../42-colpali/README.md"),
         ],
         "readings": [
             ("ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT (2004.12832)", "https://arxiv.org/abs/2004.12832"),
@@ -253,7 +253,7 @@ MULTIMODAL_COURSES = [
         "practice": "从零实现 bi-encoder 对比检索：L2 normalize、温度、in-batch negatives、InfoNCE；再实现一个简化 MaxSim，比较单向量与多向量检索在合成/小文档集上的 R@1、MRR 和存储成本。构造一个“检索对了但生成错”和“检索错了”的案例各 3 个。",
         "real_practice": "用 CLIP/SigLIP 对 500-2000 张图片建索引，做图文检索和带引用的 VLM 问答；对检索结果重排、加“证据不足则拒答”，报告 R@K、答案准确率、拒答率、幻觉率和 p95 延迟。",
         "prereq": ["clip"],
-        "note": "第 36 课 ColPali 是本课在文档图像上的特化；若时间有限，先做本课的 bi-encoder，再读 ColPali。",
+        "note": "第 42 课 ColPali 是本课在文档图像上的特化；若时间有限，先做本课的 bi-encoder，再读 ColPali。",
     },
     {
         "slug": "ocr-document-understanding",

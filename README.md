@@ -8,10 +8,10 @@
 
 ## 先看这里
 
-- 共 **64** 个主题：**22 门必修**、**19 门选修**、**23 门案例库**。
-- **必修**是第 01–22 课（基础诊断 → LLM 基础 → 视觉与跨模态基础 → VLM 架构与训练 → 数据、评测与对齐）；不要跳级刷模型版本。
-- **选修**是第 23–41 课（G 生成、A 音频、V 视频、R 检索与文档、E 3D/具身/Agent、T 推理）；完成主线后先选 1-2 个方向，不要一次铺开所有模态。
-- **案例库**是第 42–64 课（模型家族与专题），按需阅读，不进入进度，不要求逐篇精读。
+- 共 **75** 个主题：**25 门必修**、**27 门选修**、**23 门案例库**。
+- **必修**是第 01–25 课（基础诊断 → LLM 基础 → 视觉与跨模态基础 → VLM 架构与训练 → 数据、评测与对齐）；不要跳级刷模型版本。
+- **选修**是第 26–52 课（G 生成、A 音频、V 视频、R 检索与文档、E 3D/具身/Agent、T 推理、S 系统与部署、D 领域与多语言、P 综合项目）；完成主线后先选 1-2 个方向，不要一次铺开所有模态。
+- **案例库**是第 53–75 课（模型家族与专题），按需阅读，不进入进度，不要求逐篇精读。
 - 第一阶段先做 [第 01 课 · 基础诊断](courses/required/01-basic-diagnostics/01-p0-diagnostic/README.md)；没有通过诊断就先补基础，不必急着读论文。
 
 ## 快速开始
@@ -27,16 +27,19 @@
 | 阶段 | 性质 | 数量 | 目标 |
 |---|---|---|---|
 | P0 · 基础诊断 | 必修 | 1 | 入学门禁：确认数学、PyTorch、训练和评测没有硬缺口；诊断通过可跳到 L。 |
-| L · LLM 基础 | 必修 | 5 | 语言侧从 attention 到位置编码、优化器和推理效率，全部是 VLM 的前置。 |
-| M1 · 视觉与跨模态基础 | 必修 | 8 | 视觉自监督、对比对齐、融合结构，以及 BLIP 到 Flamingo 的连接路线。 |
+| L · LLM 基础 | 必修 | 6 | 语言侧从 attention 到位置编码、优化器、分布式训练和推理效率，全部是 VLM 的前置。 |
+| M1 · 视觉与跨模态基础 | 必修 | 9 | 视觉自监督、稠密视觉任务、对比对齐、融合结构，以及 BLIP 到 Flamingo 的连接路线。 |
 | M2 · VLM 架构与训练 | 必修 | 5 | 从视觉指令微调到设计空间、数据配方和多任务 VLM。 |
-| M3 · 数据、评测与对齐 | 必修 | 3 | 能把模型做出来，也能证明它变好了：数据过滤、评测协议和偏好对齐。 |
-| G · 生成模型（选修） | 选修 | 6 | 扩散、VQ/自回归、flow matching/DiT 与统一理解生成。 |
-| A · 音频与语音（选修） | 选修 | 3 | 语音识别、音频-语言模型与全模态语音对话。 |
-| V · 视频（选修） | 选修 | 3 | 视频时序建模、长视频 token 压缩与视频 VLM。 |
+| M3 · 数据、评测、对齐与安全 | 必修 | 4 | 能把模型做出来，也能证明它变好、变得可靠：数据过滤、评测协议、偏好对齐与安全可解释性。 |
+| G · 生成模型（选修） | 选修 | 7 | 扩散、可控图像编辑、VQ/自回归、flow matching/DiT 与统一理解生成。 |
+| A · 音频与语音（选修） | 选修 | 4 | 语音识别、TTS/音频生成、音频-语言模型与全模态语音对话。 |
+| V · 视频（选修） | 选修 | 4 | 视频时序建模、视频生成/世界模型、长视频 token 压缩与视频 VLM。 |
 | R · 检索与文档（选修） | 选修 | 3 | 检索/RAG、late interaction 与 OCR/文档理解。 |
-| E · 3D、具身与 Agent（选修） | 选修 | 3 | 3D 视觉、VLA 和 GUI Agent 三条靠近真实世界的路线。 |
+| E · 3D、具身与 Agent（选修） | 选修 | 5 | 3D 视觉与生成、VLA、GUI Agent 和多模态工具调用，靠近真实世界的路线。 |
 | T · 多模态推理（选修） | 选修 | 1 | 视觉搜索、CoT、自洽投票与测试时扩展。 |
+| S · 系统与部署（选修） | 选修 | 1 | VLM 服务、KV cache、continuous batching、视觉 token 预算与部署评测。 |
+| D · 领域与多语言（选修） | 选修 | 1 | 垂直领域适配、跨语言迁移、领域数据和评测。 |
+| P · 综合项目（选修） | 选修 | 1 | 把数据、模型、训练、评测和部署串成可复现的端到端项目。 |
 | C · 模型家族与专题案例库 | 案例库 | 23 | 宽覆盖的参考案例：按需要读，不要求逐篇精读，也不进入必做进度。 |
 
 详细阶段顺序、建议周数和每阶段出口标准见 [docs/learning-path.md](docs/learning-path.md)。
@@ -53,12 +56,15 @@
 
 ## 选修方向
 
-- **G 生成模型（第 23–28 课）**：DDPM/DDIM → VQ-VAE/离散 token → Flow Matching/DiT → Florence-2 / Show-o / Janus。
-- **A 音频与语音（第 29–31 课）**：Mel/STFT → Whisper 与 wav2vec → CLAP/Audio LMs → Qwen2.5-Omni。
-- **V 视频（第 32–34 课）**：视频时序建模 → Video-LLaVA → 长视频 token 压缩。
-- **R 检索与文档（第 35–37 课）**：DPR/ColBERT → ColPali → OCR-free 文档理解。
-- **E 3D、具身与 Agent（第 38–40 课）**：NeRF/3DGS → OpenVLA/RT-2 → GUI grounding 与 OSWorld。
-- **T 推理（第 41 课）**：V*、视觉搜索、CoT、自洽投票和测试时扩展。
+- **G 生成模型（第 26–32 课）**：DDPM/DDIM → 可控图像编辑 → VQ-VAE/离散 token → Flow Matching/DiT → Florence-2 / Show-o / Janus。
+- **A 音频与语音（第 33–36 课）**：Mel/STFT → Whisper 与 wav2vec → Tacotron/TTS → CLAP/Audio LMs → Qwen2.5-Omni。
+- **V 视频（第 37–40 课）**：视频时序建模 → 视频生成 → Video-LLaVA → 长视频 token 压缩。
+- **R 检索与文档（第 41–43 课）**：DPR/ColBERT → ColPali → OCR-free 文档理解。
+- **E 3D、具身与 Agent（第 44–48 课）**：NeRF/3DGS → DreamFusion/SDS → OpenVLA/RT-2 → GUI grounding 与 OSWorld → 多模态 Agent。
+- **T 推理（第 49 课）**：V*、视觉搜索、CoT、自洽投票和测试时扩展。
+- **S 系统与部署（第 50 课）**：KV cache/PagedAttention、continuous batching、视觉 token 预算与吞吐—延迟。
+- **D 领域与多语言（第 51 课）**：垂直领域适配、合成多语言迁移与领域评测。
+- **P 综合项目（第 52 课）**：Capstone 端到端闭环（数据、训练、评测、部署与报告）。
 
 ## 每门课的固定流程
 
@@ -85,20 +91,20 @@
 ├── requirements.txt           # 实验依赖
 ├── data/                      # 本地小数据与缓存（gitignore）
 ├── courses/
-│   ├── required/              # 必修主线（第 01–22 课）
+│   ├── required/              # 必修主线（第 01–25 课）
 │   │   ├── 01-basic-diagnostics/
 │   │   ├── 02-llm-basics/
 │   │   ├── 03-vision-multimodal/
 │   │   ├── 04-vlm-training/
 │   │   └── 05-data-eval-align/
-│   ├── electives/             # 方向选修（第 23–41 课）
+│   ├── electives/             # 方向选修（第 26–52 课）
 │   │   ├── 01-generation/
 │   │   ├── 02-audio/
 │   │   ├── 03-video/
 │   │   ├── 04-retrieval-doc/
 │   │   ├── 05-3d-embodied-agent/
 │   │   └── 06-reasoning/
-│   └── case-library/          # 案例库（第 42–64 课）
+│   └── case-library/          # 案例库（第 53–75 课）
 │       ├── 01-vision-backbones/
 │       ├── 02-vlm-families/
 │       └── 03-methods/

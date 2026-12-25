@@ -1,0 +1,59 @@
+# 35 · 音频-语言模型：CLAP、AudioCLIP、Qwen-Audio 与语音 tokenizer 知识点与原理讲解
+
+## 1. 这课解决什么问题
+
+音频-语言模型要打通“声音”和“语言”两种表示，服务语音对话、音频问答、音乐理解和语音生成。它包含几条不同路线：audio-text 对比学习（CLAP、AudioCLIP）把音频和文本映射到同一嵌入空间，用检索/零样本分类；audio encoder + projector + LLM（Audio Flamingo、Qwen-Audio）把音频特征接到语言模型上下文里做问答；语音 tokenizer/codec（SoundStream、EnCodec 等）把波形离散化成 token，便于自回归建模或 TTS。本课重点理解 CLAP 与 CLIP 损失的相似/差异、音频侧负样本怎么构造、AudioCLIP 为何加入音频模态、audio encoder 和 projector 如何接 LLM、音频 token 化的离散与连续两条路线、音频问答的时间对齐、以及语音输出的延迟/采样率/韵律问题。机制实验在合成音频事件上训练 audio/text encoder 做对比学习，并比较连续特征与 VQ 离散特征的重建。
+
+## 2. 前置知识
+
+需要 CLIP 对比学习的基本框架：两个 encoder、L2 归一化、相似度矩阵、对称的 InfoNCE 损失、温度 $\tau$；需要 embedding、线性/MLP 投影、VQ-VAE 的码本与直通估计（straight-through）；需要 Transformer/LLM 以及 LLaVA 式 projector 的直觉。还要知道 STFT/log-Mel 的音频特征表示，以及为什么音频的帧率、时间对齐和文本 token 不是天然一致的。
+
+## 3. 核心概念与公式
+
+设一批 $B$ 条音频和 $B$ 条文本，音频编码器输出 $A\in\mathbb{R}^{B\times d}$、文本编码器输出 $T\in\mathbb{R}^{B\times d}$，均做 L2 归一化。相似度 $S=AT^\top/\tau\in\mathbb{R}^{B\times B}$。标准 CLIP 式对比损失为
+
+$$
+L=-\frac{1}{2B}\sum_i\left[\log\frac{\exp(S_{ii})}{\sum_j\exp(S_{ij})}+\log\frac{\exp(S_{ii})}{\sum_j\exp(S_{ji})}\right],
+$$
+
+其中对角是正样本，其他 batch 内文本是负样本。CLAP 沿用同样结构，只是把视觉 encoder 换成音频 encoder，用自然语言描述监督音频概念；AudioCLIP 把音频、图像和文本三模态放进一个联合空间，图像-文本仍是对比对齐，音频加入后可以互相检索。音频侧的负样本主要来自 batch 内其他样本；如果同一音频有多个等价文本（或同类样本很多），会出现“假负样本”，本课用标签宽松处理。
+
+本课不是用一条音频对一个文本，而是 8 个类别的合成音频，每个类别有固定的两个文本词（频率词 + 节奏词）。`info_nce` 的做法是：$S=AT^\top/\tau$，对每行做 log-softmax，用 `same = labels_i == labels_j` 构造 $(B,B)$ 正例掩码，把该行所有正例的对数概率求平均；再对列做同样操作，最后取双向平均。这更接近监督式的多正例 InfoNCE，能避免同类不同文本被当成负样本。温度 $\tau$ 越小，相似度分布的对比越尖锐，但过小可能导致训练不稳；$\tau$ 是 CLAP/CLIP 的关键超参。
+
+音频 token 化有两条路线。连续路线保留 encoder 的帧级特征（如 $f(t)\in\mathbb{R}^{D}$），用于 regressor、扩散模型或 projector 接 LLM；离散路线用一个可学习码本 $E\in\mathbb{R}^{K\times D}$，对潜变量 $z$ 找最近码字：
+
+$$
+q=E_{\operatorname{argmin}_k\|z-E_k\|^2},
+$$
+
+并训练
+
+$$
+L_{\mathrm{VQ}}=\|\mathrm{sg}(q)-z\|^2+\beta\|z-\mathrm{sg}(q)\|^2.
+$$
+
+第一项让码本靠近 encoder 输出，第二项（承诺损失）让 encoder 输出靠近所选码字；$\mathrm{sg}$ 是 stop-gradient。反向时用直通估计 $z_q=z+(q-z).\mathrm{detach}()$：前向传 $q$，梯度按恒等传回 $z$。离散 token 便于语言模型式自回归、TTS 和流式压缩；连续特征往往重建质量更高、避免量化误差，但需要别的生成/建模方式。Qwen2-Audio 等音频 LLM 通常走“音频 encoder → projector → LLM token 空间”的路线：把音频特征下采样/投影到与文本 embedding 相同的维度，再和文本 token 拼接，由 LLM 做指令跟随；Audio Flamingo 也使用音频 encoder + projector/适配器。时间对齐上，音频帧、文本 token、视频帧有各自的时间刻度，需要在位置编码或特征拼接时对齐；Qwen2.5-Omni 的 TMRoPE 就把时间作为位置的一轴。
+
+语音输出（TTS）与普通文本生成不同：输出是波形或离散语音 token，存在采样率、codec 帧率、音素/韵律、停顿、流式延迟问题。自回归生成语音 token 时，模型还要保证 token 序列可解码为连续音频；实时对话需要低延迟，不能等整句生成完再合成，通常要分块、缓存和声码器流式输出。
+
+## 4. 模型结构 / 算法流程与数据流
+
+本课数据流：`synthesize_waveform` 生成基频正弦（如 120/240/480/960 Hz）加二次谐波、节奏包络和加性高斯噪声，返回 $(\mathrm{samples},)$；`make_audio_dataset` 返回波形 $(N,4000)$、文本 token $(N,2)$、长度 $(N,)$ 和类别 $(N,)$，共 8 类（4 频率 $\times$ 2 节奏）。`log_spectrogram` 用 $n_{\mathrm{fft}}=256$、$\mathrm{hop}=64$ 的 STFT，取幅度、转置后用 `adaptive_avg_pool1d` 把频率压到 32 个 band，再取 log，输出 $(B,32,T_{\mathrm{frames}})$；结果里 train spec=$(512,32,63)$。`AudioEncoder` 是 2D 卷积（$1\to16\to16$）加 $4\times4$ 自适应池化，flatten 后线性到 $\mathrm{embed\_dim}=48$ 并 L2 归一化；`TextEncoder` 是词嵌入 + 掩码均值池化 + 线性投影到 48 维并归一化；`info_nce` 计算多正例对称对比损失；`audio_to_text_r1` 用每个类别的文本原型做最近邻检索，返回 audio→text top-1 准确率，这不是生成文本。`VectorQuantizer` 实现码本、VQ loss、直通估计和码字使用数；`FeatureAutoencoder` 可选 VQ，用于比较连续和离散 latent 的重建质量。`quantization_error` 返回潜变量到最近码字的均方距离。
+
+## 5. 训练目标与推理流程
+
+对比训练：AdamW 优化 audio/text encoder 和投影层，最小化 InfoNCE。结果中 `contrastive_loss` 从 4.3355 降到约 2.16/2.14，最后一步 2.2276 略有回升；`R@1 random_init=0.2266`，训练后 clean 音频 `R@1=1.0000`、noisy 音频 `R@1=0.4453`。这验证了合成音频上音频-文本对齐可以学出来，但噪声会明显破坏检索；这不是自然语音或真实音乐上的结论。自编码器对比：连续特征 `continuous_mse=0.5290`，离散 VQ 特征 `discrete_mse=0.7727`，量化误差 `quant_error=0.1797`，码本使用 33/64。离散模型的重建误差更高，符合“量化有损”的直觉；但离散 token 可能更适合后续自回归建模。
+
+推理时，检索用归一化后的音频 embedding 和文本 embedding 做点积；音频问答要先由 audio encoder 提取特征，projector 对齐到 LLM 的 token 空间，再与问题文本拼成序列，由 LLM 生成答案；TTS 则是先生成语音 token 或持续潜变量，再由 codec/声码器还原波形。延迟上，encoder 的帧率、projector 的下采样、LLM 的自回归步数、声码器的分块都会累积；采样率不一致会导致音高/时长错乱，需要统一 16 kHz 或模型约定的采样率。
+
+## 6. 关键设计取舍与常见误区
+
+第一，CLAP 的损失结构类似 CLIP，但音频侧的“文本”更复杂：可以是事件标签、自然语言描述或音乐属性；负样本来自 batch，若同一事件的描述有多个，要避免假负样本。本课用标签构造多正例，是一种简化。第二，温度 $\tau$ 控制对比分布；$\tau$ 太小、batch 太小都会导致优化困难或训练不稳，batch 大小本身也是 CLIP 类方法的超参。第三，AudioCLIP 在图像/文本之外加入音频，不是简单“多一个 encoder”，而是要把三种模态对齐到同一空间；这带来更强的跨模态检索能力，也增加数据和训练难度。第四，音频 LLM 的关键不只是 encoder，还有 projector 和训练配方：audio encoder 的输出是帧序列，projector 决定下采样率和与文本 token 的对应关系；时间分辨率太低会丢失事件/韵律信息，太高则 token 太多、LLM 上下文压力大。第五，连续 vs 离散：离散 token 可用自回归/LLM、码率可控、便于流式，但有量化误差和码本塌缩风险；连续特征重建好，但需要连续生成模型。码本使用率、dead code、码率都是要监控的指标，不能只看重建 MSE。第六，音频问答需要时间对齐：音频事件发生的时间、问题中的“先/后/同时”以及视频时间轴要对齐；这与视频 TMRoPE 的“统一时间位置”是同一类问题。第七，语音输出除了内容，还有说话人、情感、韵律、停顿、采样率；TTS 的评价不能用文本困惑度代替，流式场景还要看首包延迟和中断体验。第八，本课是合成事件、小 encoder、简化 VQ，结果不能当作 CLAP/Qwen-Audio 或真实 TTS 的复现。
+
+## 7. 与本课机制实验的对应
+
+`make_audio_dataset`、`log_spectrogram`、`AudioEncoder`、`TextEncoder`、`info_nce`、`audio_to_text_r1` 对应 audio-text 对比学习链路；`VectorQuantizer`、`FeatureAutoencoder`、`quantization_error` 对应连续/离散表示对比。`impl/results.md` 的实际输出：train wav=$(512,4000)$、spec=$(512,32,63)$、tokens=$(512,2)$、classes=8、params=16,624；`R@1 random_init=0.2266`，训练后 `R@1 clean=1.0000`、`noisy=0.4453`；`continuous_mse=0.5290`、`discrete_mse=0.7727`、`quant_error=0.1797`、`codebook_used=33/64`。这些数字验证了对比损失能让音频和文本在合成类别上对齐、噪声会伤害检索、VQ 引入量化误差且并非所有码字都被使用。与论文实现的差异见 `impl/README.md`：这里用合成音频事件、512 条训练数据和 16,624 参数的小模型，不是 Qwen2-Audio/CLAP 的大规模训练，也没有音频问答和 TTS；不要把 toy R@1 当作真实模型指标。
+
+## 8. 自测与论文阅读提示
+
+合上讲义回答 README 的六个问题：CLAP 与 CLIP 的损失相似/差异，音频负样本如何构造；AudioCLIP 为什么加入音频模态；Audio Flamingo/Qwen-Audio 的 audio encoder 和 projector 如何接 LLM；音频 token 化为什么有离散和连续两条路线；音频问答需要什么时间对齐、和视频 TMRoPE 的联系；TTS 与文本生成在延迟、采样率、韵律上的差异。阅读《Qwen2-Audio Technical Report》（arXiv:2407.10759）看音频 encoder、projector、多任务训练数据与 audio prompt；阅读 CLAP（arXiv:2206.04769）和 AudioCLIP（arXiv:2106.13008）看对比目标；再读 SoundStream（arXiv:2107.03312）、VALL-E（arXiv:2301.02111）和 MusicGen（arXiv:2306.05284）理解 codec/语音 token 生成。自测时能写出 InfoNCE 的矩阵形状、解释每个 batch 内哪些是正例/负例，并手算一个 VQ 的最近邻与 straight-through 梯度方向。

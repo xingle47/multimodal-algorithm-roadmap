@@ -785,3 +785,9 @@ from course_catalog_tracks import TRACK_COURSES  # noqa: E402
 COURSES.extend(FOUNDATION_COURSES)
 COURSES.extend(MULTIMODAL_COURSES)
 COURSES.extend(TRACK_COURSES)
+
+# 新增 11 门课程（06 分布式训练、10 稠密视觉、25 安全、27 图像编辑、34 音频生成、
+# 38 视频生成、45 3D 生成、48 多模态 Agent、50 部署、51 领域多语言、52 Capstone）。
+from course_catalog_expansion import EXPANSION_COURSES  # noqa: E402
+
+COURSES.extend(EXPANSION_COURSES)

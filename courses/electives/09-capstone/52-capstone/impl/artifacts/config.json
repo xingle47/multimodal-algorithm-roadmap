@@ -1,0 +1,90 @@
+{
+  "course": "52-capstone",
+  "seed": 42,
+  "device": "cpu",
+  "environment": {
+    "python": "3.13.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch": "2.10.0+cu130",
+    "numpy": "2.4.4",
+    "device": "cpu",
+    "threads": 1
+  },
+  "data": {
+    "train_size": 1536,
+    "val_size": 256,
+    "test_size": 512,
+    "image_size": 16,
+    "cell_size": 8,
+    "noise_std": 0.015,
+    "image_shape": [
+      3,
+      16,
+      16
+    ],
+    "text_shape": [
+      2
+    ],
+    "vocab_size": 5,
+    "num_classes": 4,
+    "color_names": [
+      "red",
+      "green",
+      "blue",
+      "yellow"
+    ],
+    "shape_names": [
+      "circle",
+      "square",
+      "triangle",
+      "diamond"
+    ],
+    "train_label_counts": [
+      376,
+      365,
+      372,
+      423
+    ],
+    "test_label_counts": [
+      140,
+      135,
+      118,
+      119
+    ],
+    "fingerprints": {
+      "train": "02de5433339e0beecfb6173e7275d2aa57b90e1b5b49bd50bc86f5acd211c2f6",
+      "val": "a382fc0abf54f28328366c1181f301a7442d297e0d3146612d2b733c4abe096e",
+      "test": "11072d9a44d1c89b10aa58691cfc87fad9e98ca64506d2835bb875a6b0e8dad8"
+    }
+  },
+  "model": {
+    "name": "TinyVLM",
+    "config": {
+      "d_model": 64,
+      "hidden": 128,
+      "n_heads": 4,
+      "cell_size": 8
+    }
+  },
+  "training": {
+    "epochs": 20,
+    "batch_size": 64,
+    "learning_rate": 0.003,
+    "weight_decay": 0.0001
+  },
+  "baselines": [
+    "text_only",
+    "vision_only"
+  ],
+  "data_scale_fractions": [
+    0.05,
+    0.1,
+    0.25,
+    1.0
+  ],
+  "artifacts": {
+    "metrics": "metrics.json",
+    "predictions": "predictions.jsonl",
+    "report": "report.md"
+  }
+}

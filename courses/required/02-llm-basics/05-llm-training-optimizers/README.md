@@ -244,4 +244,4 @@ $$
 
 ## 导航
 
-[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [← 上一站：04 · 位置编码：Sinusoidal、Relative、RoPE、ALiBi、NoPE](../04-llm-position-encoding/README.md) · [下一站：06 · LLM 推理效率：KV Cache、GQA、FlashAttention、量化与 MoE →](../06-llm-inference-efficiency/README.md)
+[返回课程总览](../../../README.md) · [学习进度](../../../../PROGRESS.md) · [← 上一站：04 · 位置编码：Sinusoidal、Relative、RoPE、ALiBi、NoPE](../04-llm-position-encoding/README.md) · [下一站：06 · 分布式训练与大规模系统 →](../06-distributed-training/README.md)
